@@ -1,0 +1,15 @@
+.git
+.gmp_cache
+.pytest_cache
+.vscode
+archive/
+data/
+**/.env
+**/.env.*
+**/node_modules/
+**/dist/
+**/__pycache__/
+**/*.py[cod]
+**/*.crt
+**/*.key
+**/*.pem

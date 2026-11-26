@@ -1,0 +1,502 @@
+import os
+import tempfile
+import unittest
+import uuid
+from pathlib import Path
+from unittest.mock import patch
+
+import httpx
+
+
+_test_directory = tempfile.TemporaryDirectory(prefix="airea-api-tests-")
+test_database_path = Path(_test_directory.name) / "test.sqlite"
+os.environ["AIREA_TEST_MODE"] = "1"
+os.environ["AIREA_TEST_DATABASE_URL"] = f"sqlite:///{test_database_path.as_posix()}"
+os.environ["AIREA_ADMIN_SETUP_TOKEN"] = "test-admin-setup-token"
+os.environ["AIREA_PUBLIC_ORIGIN"] = "https://testserver"
+os.environ["AIREA_PUBLIC_ORIGINS"] = "https://testserver"
+os.environ["AIREA_JWT_SECRET"] = "test-secret-with-at-least-32-bytes-long"
+os.environ["AIREA_API_DOCS_ENABLED"] = "true"
+os.environ["NODE_ENV"] = "production"
+
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import IntegrityError
+
+from backend.airea_api.main import app
+from backend.airea_api.core.security import (
+    hash_scrypt_password,
+    verify_password,
+)
+from backend.airea_api.services import auth_service
+from backend.airea_api.services.errors import ServiceError
+import bcrypt
+import jwt
+
+
+class ApiSmokeTests(unittest.TestCase):
+    @staticmethod
+    def _mock_supabase_auth(url, *, json, **_kwargs):
+        email = json["email"]
+        user = {
+            "id": uuid.uuid5(uuid.NAMESPACE_URL, email).hex,
+            "email": email,
+            "user_metadata": json.get("data", {}),
+        }
+        access_token = "" if email == "pending@example.com" else "test-supabase-token"
+        return httpx.Response(
+            200,
+            json={"access_token": access_token, "user": user},
+            request=httpx.Request("POST", url),
+        )
+
+    @patch("backend.airea_api.services.auth_service.SUPABASE_AUTH_KEY", "test-anon-key")
+    @patch("backend.airea_api.services.auth_service.SUPABASE_AUTH_URL", "https://auth.example.test")
+    @patch("backend.airea_api.services.auth_service.httpx.post")
+    def test_authentication_lifecycle_and_deployment_routes(self, supabase_post):
+        supabase_post.side_effect = self._mock_supabase_auth
+        with TestClient(app, base_url="https://testserver") as client:
+            self.assertEqual(client.get("/").status_code, 200)
+            self.assertEqual(client.get("/inicio").status_code, 200)
+            self.assertEqual(client.get("/docs").status_code, 200)
+            self.assertEqual(client.get("/openapi.json").status_code, 200)
+            self.assertEqual(client.get("/api/health").json(), {"status": "ok"})
+            self.assertEqual(client.get("/api").status_code, 404)
+            self.assertEqual(client.get("/api/auth/me").json(), {"user": None})
+            self.assertEqual(client.get("/api/admin/dashboard").status_code, 401)
+
+            origin = {"Origin": "https://testserver"}
+            admin = client.post(
+                "/api/auth/bootstrap-admin",
+                headers=origin,
+                json={
+                    "name": "Admin Example",
+                    "email": "admin@example.com",
+                    "password": "A-secure-test-password",
+                    "locality": "Kennedy",
+                    "favoriteStationId": "RMCAB-BOG-16",
+                    "healthProfile": "general",
+                    "notificationsEnabled": True,
+                    "setupToken": "test-admin-setup-token",
+                },
+            )
+            self.assertEqual(admin.status_code, 201, admin.text)
+            self.assertEqual(admin.json()["user"]["role"], "admin")
+            self.assertIn("secure", admin.headers["set-cookie"].lower())
+            with app.state.database_engine.begin() as connection:
+                password_row = connection.execute(
+                    text("""
+                        SELECT password_hash, password_scheme
+                        FROM users WHERE email = 'admin@example.com'
+                    """)
+                ).mappings().one()
+                role_row = connection.execute(
+                    text("""
+                        SELECT roles.name FROM users
+                        JOIN roles ON roles.id = users.role_id
+                        WHERE users.email = 'admin@example.com'
+                    """)
+                ).one()
+            self.assertEqual(password_row["password_scheme"], "supabase")
+            self.assertEqual(password_row["password_hash"], "")
+            self.assertEqual(role_row[0], "admin")
+
+            legacy_salt, legacy_hash = hash_scrypt_password(
+                "A-secure-test-password"
+            )
+            self.assertTrue(
+                verify_password(
+                    "A-secure-test-password", "scrypt", legacy_salt, legacy_hash
+                )
+            )
+            raw_bcrypt_hash = bcrypt.hashpw(
+                b"A-secure-test-password", bcrypt.gensalt()
+            ).decode("ascii")
+            self.assertTrue(
+                verify_password(
+                    "A-secure-test-password", "bcrypt", "", raw_bcrypt_hash
+                )
+            )
+            self.assertFalse(
+                verify_password("A" * 73, "bcrypt", "", raw_bcrypt_hash)
+            )
+            claims = jwt.decode(
+                client.cookies.get("airea_session"),
+                "test-secret-with-at-least-32-bytes-long",
+                algorithms=["HS256"],
+            )
+            self.assertEqual(claims["role"], "admin")
+            tampered_token = client.cookies.get("airea_session") + "invalid"
+            client.cookies.clear()
+            client.cookies.set(
+                "airea_session", tampered_token, domain="testserver", path="/"
+            )
+            self.assertEqual(client.get("/api/admin/dashboard").status_code, 401)
+            client.cookies.clear()
+            admin_login = client.post(
+                "/login",
+                headers=origin,
+                json={
+                    "email": "admin@example.com",
+                    "password": "A-secure-test-password",
+                },
+            )
+            self.assertEqual(admin_login.status_code, 200, admin_login.text)
+
+            dashboard = client.get("/api/admin/dashboard")
+            self.assertEqual(dashboard.status_code, 200, dashboard.text)
+            self.assertEqual(len(dashboard.json()["users"]), 1)
+            self.assertNotIn("password_hash", dashboard.text)
+            public_config = client.get("/api/site/config")
+            self.assertEqual(public_config.status_code, 200, public_config.text)
+            self.assertEqual(
+                public_config.json()["thresholds"],
+                {"moderate": 50, "sensitive": 100, "high": 150},
+            )
+
+            notice = client.post(
+                "/api/admin/notices",
+                headers=origin,
+                json={
+                    "title": "Aviso de prueba",
+                    "body": "Mensaje informativo para pruebas.",
+                    "severity": "info",
+                    "published": True,
+                },
+            )
+            self.assertEqual(notice.status_code, 201, notice.text)
+            notice_id = notice.json()["notice"]["id"]
+            self.assertEqual(
+                client.get("/api/site/notices").json()[0]["id"], notice_id
+            )
+
+            station = client.put(
+                "/api/admin/stations/RMCAB-BOG-16",
+                headers=origin,
+                json={"name": "Carvajal editada", "zone": "Kennedy", "active": True},
+            )
+            self.assertEqual(station.status_code, 200, station.text)
+            self.assertEqual(
+                client.get("/api/site/config").json()["stationOverrides"][0]["name"],
+                "Carvajal editada",
+            )
+
+            thresholds = client.put(
+                "/api/admin/thresholds",
+                headers=origin,
+                json={"moderate": 55, "sensitive": 110, "high": 170},
+            )
+            self.assertEqual(thresholds.status_code, 200, thresholds.text)
+            invalid_thresholds = client.put(
+                "/api/admin/thresholds",
+                headers=origin,
+                json={"moderate": 110, "sensitive": 100, "high": 170},
+            )
+            self.assertEqual(invalid_thresholds.status_code, 400)
+
+            invite = client.post(
+                "/api/admin/invites",
+                headers=origin,
+                json={"email": "member@example.com"},
+            )
+            self.assertEqual(invite.status_code, 201, invite.text)
+            invite_code = invite.json()["inviteCode"]
+            self.assertNotIn(invite_code, client.get("/api/admin/dashboard").text)
+            self.assertEqual(
+                client.get("/api/admin/invites").json()[0]["email"],
+                "member@example.com",
+            )
+            invite_to_revoke = client.post(
+                "/api/admin/invites",
+                headers=origin,
+                json={"email": "revoke@example.com"},
+            )
+            self.assertEqual(invite_to_revoke.status_code, 201)
+            revoked = client.request(
+                "DELETE",
+                "/api/admin/invites?email=revoke%40example.com",
+                headers=origin,
+                json={},
+            )
+            self.assertEqual(revoked.status_code, 200, revoked.text)
+            self.assertNotIn(
+                "revoke@example.com",
+                [item["email"] for item in client.get("/api/admin/invites").json()],
+            )
+            client.post("/api/auth/logout", headers=origin, json={})
+
+            member = client.post(
+                "/api/auth/register",
+                headers=origin,
+                json={
+                    "name": "Member Example",
+                    "email": "member@example.com",
+                    "password": "Another-secure-password",
+                    "locality": "Suba",
+                    "favoriteStationId": "RMCAB-BOG-08",
+                    "healthProfile": "cyclist",
+                    "notificationsEnabled": False,
+                    "inviteCode": invite_code,
+                },
+            )
+            self.assertEqual(member.status_code, 201, member.text)
+            self.assertEqual(member.json()["user"]["role"], "admin")
+
+            profile = client.patch(
+                "/api/auth/profile",
+                headers=origin,
+                json={
+                    "locality": "Usaquén",
+                    "favoriteStationId": "RMCAB-BOG-03",
+                    "healthProfile": "respiratory",
+                    "notificationsEnabled": True,
+                },
+            )
+            self.assertEqual(profile.status_code, 200, profile.text)
+            client.post("/api/auth/logout", headers=origin, json={})
+
+            login = client.post(
+                "/api/auth/login",
+                headers=origin,
+                json={
+                    "email": "member@example.com",
+                    "password": "Another-secure-password",
+                },
+            )
+            self.assertEqual(login.status_code, 200, login.text)
+            self.assertEqual(login.json()["user"]["locality"], "Usaquén")
+            citizen = client.post(
+                "/api/auth/register",
+                headers=origin,
+                json={
+                    "name": "Citizen Example",
+                    "email": "citizen@example.com",
+                    "password": "Another-citizen-password",
+                    "locality": "Suba",
+                    "favoriteStationId": "RMCAB-BOG-08",
+                    "healthProfile": "general",
+                    "notificationsEnabled": True,
+                },
+            )
+            self.assertEqual(citizen.status_code, 201, citizen.text)
+            citizen_id = citizen.json()["user"]["id"]
+            self.assertEqual(citizen.json()["user"]["role"], "citizen")
+            self.assertEqual(client.get("/api/admin/dashboard").status_code, 403)
+            self.assertEqual(
+                client.post(
+                    "/api/admin/invites",
+                    headers=origin,
+                    json={"email": "blocked@example.com"},
+                ).status_code,
+                403,
+            )
+            client.post("/api/auth/logout", headers=origin, json={})
+            admin_login = client.post(
+                "/api/auth/login",
+                headers=origin,
+                json={
+                    "email": "member@example.com",
+                    "password": "Another-secure-password",
+                },
+            )
+            self.assertEqual(admin_login.status_code, 200, admin_login.text)
+            self.assertEqual(
+                client.patch(
+                    "/api/admin/users/" + admin_login.json()["user"]["id"],
+                    headers=origin,
+                    json={
+                        "name": "Member Example",
+                        "locality": "Usaquén",
+                        "favoriteStationId": "RMCAB-BOG-03",
+                        "healthProfile": "respiratory",
+                        "notificationsEnabled": True,
+                        "role": "citizen",
+                    },
+                ).status_code,
+                409,
+            )
+            updated_citizen = client.patch(
+                f"/api/admin/users/{citizen_id}",
+                headers=origin,
+                json={
+                    "name": "Citizen Admin",
+                    "locality": "Suba",
+                    "favoriteStationId": "RMCAB-BOG-08",
+                    "healthProfile": "general",
+                    "notificationsEnabled": True,
+                    "role": "admin",
+                },
+            )
+            self.assertEqual(updated_citizen.status_code, 200, updated_citizen.text)
+            self.assertEqual(updated_citizen.json()["user"]["role"], "admin")
+            deleted_notice = client.request(
+                "DELETE",
+                f"/api/admin/notices/{notice_id}",
+                headers=origin,
+                json={},
+            )
+            self.assertEqual(deleted_notice.status_code, 200, deleted_notice.text)
+            self.assertEqual(client.get("/api/site/notices").json(), [])
+            self.assertIn(
+                "strict-transport-security", client.get("/").headers
+            )
+            self.assertEqual(
+                client.get(
+                    "/api/air-quality",
+                    params={"latitude": "999", "longitude": "-74"},
+                ).status_code,
+                400,
+            )
+            self.assertEqual(
+                client.post(
+                    "/api/auth/logout",
+                    headers={"Origin": "https://attacker.example"},
+                    json={},
+                ).status_code,
+                403,
+            )
+            self.assertEqual(
+                client.post(
+                    "/api/auth/logout",
+                    headers={**origin, "Content-Type": "application/json"},
+                    content=b" " * 11_000,
+                ).status_code,
+                413,
+            )
+            client.cookies.clear()
+            pending_signup = client.post(
+                "/api/auth/register",
+                headers=origin,
+                json={
+                    "name": "Pending Example",
+                    "email": "pending@example.com",
+                    "password": "Another-pending-password",
+                    "locality": "Suba",
+                    "favoriteStationId": "RMCAB-BOG-08",
+                    "healthProfile": "general",
+                    "notificationsEnabled": True,
+                },
+            )
+            self.assertEqual(pending_signup.status_code, 201, pending_signup.text)
+            self.assertFalse(pending_signup.json()["sessionCreated"])
+            self.assertIn("Confirma tu correo", pending_signup.json()["message"])
+            self.assertNotIn("set-cookie", pending_signup.headers)
+            missing_route = client.get("/api/not-found")
+            self.assertEqual(missing_route.status_code, 404)
+            self.assertEqual(
+                missing_route.json(), {"error": "Servicio no encontrado."}
+            )
+
+    def test_supabase_login_errors_are_generic(self):
+        response = httpx.Response(
+            400,
+            json={"code": "invalid_credentials", "message": "provider detail"},
+            request=httpx.Request("POST", "https://auth.example.test/auth/v1/token"),
+        )
+        with (
+            patch.object(auth_service, "SUPABASE_AUTH_URL", "https://auth.example.test"),
+            patch.object(auth_service, "SUPABASE_AUTH_KEY", "test-anon-key"),
+            patch.object(auth_service.httpx, "post", return_value=response) as post,
+        ):
+            with self.assertRaises(ServiceError) as raised:
+                auth_service._supabase_auth_request(
+                    "token?grant_type=password",
+                    {"email": "test@example.com", "password": "wrong-password"},
+                    is_login=True,
+                )
+        self.assertEqual(raised.exception.status_code, 401)
+        self.assertEqual(raised.exception.message, "Correo o contraseña incorrectos.")
+        self.assertNotIn("provider detail", raised.exception.message)
+        self.assertEqual(
+            post.call_args.kwargs["headers"], {"apikey": "test-anon-key"}
+        )
+
+    def test_missing_supabase_auth_configuration_fails_explicitly(self):
+        with (
+            patch.object(auth_service, "SUPABASE_AUTH_URL", ""),
+            patch.object(auth_service, "SUPABASE_AUTH_KEY", ""),
+            patch.object(auth_service.httpx, "post") as post,
+        ):
+            with self.assertRaises(ServiceError) as raised:
+                auth_service._supabase_auth_request(
+                    "token?grant_type=password",
+                    {"email": "test@example.com", "password": "test-password"},
+                    is_login=True,
+                )
+        self.assertEqual(raised.exception.status_code, 503)
+        self.assertIn("SUPABASE_URL", raised.exception.message)
+        post.assert_not_called()
+
+    def test_existing_database_migration_preserves_users_roles_and_hashes(self):
+        from backend.airea_api.db.database import initialize_database
+
+        with tempfile.TemporaryDirectory(prefix="airea-legacy-db-") as directory:
+            engine = create_engine(
+                f"sqlite:///{(Path(directory) / 'legacy.sqlite').as_posix()}"
+            )
+            salt, password_hash = hash_scrypt_password("legacy-password")
+            try:
+                with engine.begin() as connection:
+                    connection.exec_driver_sql("""
+                        CREATE TABLE users (
+                            id TEXT PRIMARY KEY,
+                            name TEXT NOT NULL,
+                            email TEXT NOT NULL UNIQUE,
+                            password_salt TEXT NOT NULL,
+                            password_hash TEXT NOT NULL,
+                            locality TEXT NOT NULL,
+                            favorite_station_id TEXT NOT NULL,
+                            health_profile TEXT NOT NULL,
+                            notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+                            role TEXT NOT NULL DEFAULT 'citizen',
+                            created_at TIMESTAMP WITH TIME ZONE NOT NULL
+                        )
+                    """)
+                    connection.execute(
+                        text("""
+                            INSERT INTO users (
+                                id, name, email, password_salt, password_hash,
+                                locality, favorite_station_id, health_profile,
+                                notifications_enabled, role, created_at
+                            ) VALUES (
+                                'legacy-user', 'Legacy Admin', 'legacy@example.com',
+                                :salt, :password_hash, 'Kennedy', 'RMCAB-BOG-16',
+                                'general', TRUE, 'admin', '2026-01-01T00:00:00+00:00'
+                            )
+                        """),
+                        {"salt": salt, "password_hash": password_hash},
+                    )
+
+                initialize_database(engine)
+
+                with engine.connect() as connection:
+                    migrated = connection.execute(
+                        text("""
+                            SELECT users.password_hash, users.password_salt,
+                                users.password_scheme, roles.name AS role
+                            FROM users JOIN roles ON roles.id = users.role_id
+                            WHERE users.id = 'legacy-user'
+                        """)
+                    ).mappings().one()
+                self.assertEqual(migrated["password_hash"], password_hash)
+                self.assertEqual(migrated["password_salt"], salt)
+                self.assertEqual(migrated["password_scheme"], "scrypt")
+                self.assertEqual(migrated["role"], "admin")
+                with self.assertRaises(IntegrityError):
+                    with engine.begin() as connection:
+                        connection.execute(
+                            text("""
+                                UPDATE users SET role_id = 'missing-role'
+                                WHERE id = 'legacy-user'
+                            """)
+                        )
+            finally:
+                engine.dispose()
+
+    @classmethod
+    def tearDownClass(cls):
+        _test_directory.cleanup()
+
+
+if __name__ == "__main__":
+    unittest.main()

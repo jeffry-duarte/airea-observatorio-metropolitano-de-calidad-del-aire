@@ -1,0 +1,6 @@
+{
+  "name": "AIREA - Observatorio Metropolitano de Calidad del Aire",
+  "description": "Sistema telemétrico continuo de monitoreo atmosférico, pronóstico epidemiológico y calidad del aire para Bogotá y Cundinamarca con alta accesibilidad.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

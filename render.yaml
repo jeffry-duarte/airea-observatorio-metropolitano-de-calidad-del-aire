@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: airea-observatorio
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: AIREA_SECURE_COOKIES
+        value: "true"
+      - key: AIREA_API_DOCS_ENABLED
+        value: "true"
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      - key: AIREA_JWT_SECRET
+        generateValue: true
+      - key: SUPABASE_DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-flash-lite-latest

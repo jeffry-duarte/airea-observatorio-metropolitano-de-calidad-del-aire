@@ -1,0 +1,494 @@
+import React, { useEffect, useState } from 'react';
+import { Lock, LogOut, User, X } from 'lucide-react';
+import { UserProfile, HEALTH_PROFILE_LABELS } from '../types/auth';
+import { Station } from '../data/airQualityData';
+
+interface AuthModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  currentUser: UserProfile | null;
+  onLogin: (user: UserProfile) => void;
+  onLogout: () => Promise<void>;
+  onUpdateUser: (user: UserProfile) => void;
+  initialMode?: 'login' | 'register' | 'admin';
+  stations: readonly Station[];
+}
+
+type AuthMode = 'login' | 'register' | 'admin';
+type AuthFields = Record<AuthMode, { name: string; email: string; password: string }>;
+interface AuthResult {
+  user: UserProfile;
+  sessionCreated: boolean;
+  message?: string;
+}
+
+const EMPTY_AUTH_FIELDS: AuthFields = {
+  login: { name: '', email: '', password: '' },
+  register: { name: '', email: '', password: '' },
+  admin: { name: '', email: '', password: '' }
+};
+
+async function sendAuthRequest(mode: AuthMode, data: Record<string, unknown>): Promise<AuthResult> {
+  const endpoint = mode === 'login'
+    ? '/api/auth/login'
+    : mode === 'register'
+      ? '/api/auth/register'
+      : '/api/auth/bootstrap-admin';
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(data)
+  });
+  const result = await response.json() as {
+    user?: UserProfile;
+    sessionCreated?: boolean;
+    message?: string;
+    error?: string;
+  };
+  if (!response.ok || !result.user) {
+    throw new Error(result.error || 'No se pudo completar la solicitud.');
+  }
+  return {
+    user: result.user,
+    sessionCreated: result.sessionCreated ?? true,
+    message: result.message
+  };
+}
+
+export const AuthModal: React.FC<AuthModalProps> = ({
+  isOpen,
+  onClose,
+  currentUser,
+  onLogin,
+  onLogout,
+  onUpdateUser,
+  initialMode = 'login',
+  stations
+}) => {
+  const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [authFields, setAuthFields] = useState<AuthFields>(EMPTY_AUTH_FIELDS);
+  const { name, email, password } = authFields[mode];
+  const [setupToken, setSetupToken] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [createdInvite, setCreatedInvite] = useState('');
+  const [createdInviteEmail, setCreatedInviteEmail] = useState('');
+  const [locality, setLocality] = useState('Kennedy');
+  const [favoriteStationId, setFavoriteStationId] = useState('RMCAB-BOG-16');
+  const [healthProfile, setHealthProfile] = useState<UserProfile['healthProfile']>('general');
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    setMode(initialMode);
+    setAuthFields(EMPTY_AUTH_FIELDS);
+    setError('');
+    setNotice('');
+    setSetupToken('');
+    setInviteCode('');
+    setCreatedInvite('');
+    setCreatedInviteEmail('');
+  }, [initialMode, isOpen]);
+
+  const updateAuthField = (field: keyof AuthFields[AuthMode], value: string) => {
+    setAuthFields((current) => ({
+      ...current,
+      [mode]: { ...current[mode], [field]: value }
+    }));
+  };
+
+  const changeMode = (nextMode: AuthMode) => {
+    setMode(nextMode);
+    setError('');
+    setNotice('');
+  };
+
+  useEffect(() => {
+    if (!currentUser) return;
+    setLocality(currentUser.locality);
+    setFavoriteStationId(currentUser.favoriteStationId);
+    setHealthProfile(currentUser.healthProfile);
+    setNotificationsEnabled(currentUser.notificationsEnabled);
+  }, [currentUser]);
+
+  if (!isOpen) return null;
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError('');
+    setNotice('');
+    setIsSubmitting(true);
+    try {
+      const result = await sendAuthRequest(mode, {
+        name,
+        email,
+        password,
+        setupToken,
+        inviteCode: mode === 'register' && inviteCode.trim() ? inviteCode.trim() : undefined,
+        locality,
+        favoriteStationId,
+        healthProfile,
+        notificationsEnabled
+      });
+      if (!result.sessionCreated) {
+        setAuthFields((current) => ({
+          ...current,
+          [mode]: { ...current[mode], password: '' }
+        }));
+        setNotice(result.message || 'Confirma tu correo para poder iniciar sesión.');
+        return;
+      }
+      onLogin(result.user);
+      setAuthFields(EMPTY_AUTH_FIELDS);
+      setSetupToken('');
+      setInviteCode('');
+      onClose();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo completar la solicitud.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const logout = async () => {
+    setError('');
+    setNotice('');
+    setIsSubmitting(true);
+    try {
+      await onLogout();
+      onClose();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo cerrar la sesión.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const saveProfile = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError('');
+    setIsSubmitting(true);
+    try {
+      const response = await fetch('/api/auth/profile', {
+        method: 'PATCH',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ locality, favoriteStationId, healthProfile, notificationsEnabled })
+      });
+      const result = await response.json() as { user?: UserProfile; error?: string };
+      if (!response.ok || !result.user) throw new Error(result.error || 'No se pudo guardar el perfil.');
+      onUpdateUser(result.user);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo guardar el perfil.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const createAdminInvite = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError('');
+    setCreatedInvite('');
+    setIsSubmitting(true);
+    try {
+      const response = await fetch('/api/admin/invites', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ email: inviteEmail })
+      });
+      const result = await response.json() as { inviteCode?: string; email?: string; error?: string };
+      if (!response.ok || !result.inviteCode) throw new Error(result.error || 'No se pudo crear la invitación.');
+      setCreatedInvite(result.inviteCode);
+      setCreatedInviteEmail(result.email || inviteEmail);
+      setInviteEmail('');
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo crear la invitación.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const titles: Record<AuthMode, string> = {
+    login: 'Iniciar sesión',
+    register: 'Crear cuenta',
+    admin: 'Configurar administrador'
+  };
+
+  return (
+    <div
+      className="airea-overlay-enter fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-modal-title"
+    >
+      <section className="airea-panel-enter auth-dialog flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+        <header className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4">
+          <div className="flex items-center gap-3">
+            <User className="h-5 w-5 text-slate-800" />
+            <div>
+              <h2 id="auth-modal-title" className="font-bold text-slate-900">
+                {currentUser ? 'Tu perfil' : titles[mode]}
+              </h2>
+              <p className="text-xs text-slate-700">AIREA • acceso con sesión protegida</p>
+            </div>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="rounded p-1 text-slate-600 hover:bg-slate-200">
+            <X className="h-5 w-5" />
+          </button>
+        </header>
+
+        <div className="overflow-y-auto p-5">
+          {currentUser ? (
+            <div>
+              <div className="mb-5 rounded-lg bg-slate-50 p-4">
+                <p className="font-semibold text-slate-900">{currentUser.name}</p>
+                <p className="text-sm text-slate-700">{currentUser.email}</p>
+                {currentUser.role === 'admin' && (
+                  <p className="mt-2 inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900">
+                    Administrador
+                  </p>
+                )}
+              </div>
+              <form onSubmit={(event) => void saveProfile(event)} className="mb-5 space-y-4">
+                <label className="block text-sm font-semibold text-slate-900">
+                  Localidad o municipio
+                  <input
+                    required maxLength={100} value={locality}
+                    onChange={(event) => setLocality(event.target.value)}
+                    className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900"
+                  />
+                </label>
+                <label className="block text-sm font-semibold text-slate-900">
+                  Zona de referencia
+                  <select
+                    value={favoriteStationId}
+                    onChange={(event) => setFavoriteStationId(event.target.value)}
+                    className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900"
+                  >
+                    {stations.map((station) => (
+                      <option key={station.id} value={station.id}>{station.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-sm font-semibold text-slate-900">
+                  Perfil de salud
+                  <select
+                    value={healthProfile}
+                    onChange={(event) => setHealthProfile(event.target.value as UserProfile['healthProfile'])}
+                    className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900"
+                  >
+                    {Object.entries(HEALTH_PROFILE_LABELS).map(([value, label]) => (
+                      <option key={value} value={value}>{label}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex items-center gap-2 text-sm font-medium text-slate-900">
+                  <input
+                    type="checkbox" checked={notificationsEnabled}
+                    onChange={(event) => setNotificationsEnabled(event.target.checked)}
+                  />
+                  Recibir avisos
+                </label>
+                {error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-900">{error}</p>}
+                {notice && <p role="status" className="rounded-lg border border-sky-300 bg-sky-50 p-3 text-sm font-medium text-sky-950">{notice}</p>}
+                <button
+                  type="submit" disabled={isSubmitting}
+                  className="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
+                >
+                  {isSubmitting ? 'Guardando…' : 'Guardar cambios'}
+                </button>
+              </form>
+              {currentUser.role === 'admin' && (
+                <div className="mb-5 rounded-lg border border-emerald-300 bg-emerald-50 p-4">
+                  <h3 className="font-bold text-emerald-950">Invitar a una persona administradora</h3>
+                  <p className="mt-1 text-sm text-emerald-950">
+                    La invitación queda vinculada al correo indicado y vence en 7 días. Comparte el código solo con esa persona.
+                  </p>
+                  <form onSubmit={(event) => void createAdminInvite(event)} className="mt-3 flex flex-col gap-2 sm:flex-row">
+                    <input
+                      required type="email" maxLength={254} value={inviteEmail}
+                      onChange={(event) => setInviteEmail(event.target.value)}
+                      placeholder="correo@ejemplo.com"
+                      aria-label="Correo de la persona designada"
+                      className="min-w-0 flex-1 rounded-lg border border-emerald-500 bg-white px-3 py-2 text-sm text-slate-900"
+                    />
+                    <button
+                      type="submit" disabled={isSubmitting}
+                      className="rounded-lg bg-emerald-900 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
+                    >
+                      Crear invitación
+                    </button>
+                  </form>
+                  {createdInvite && (
+                    <div className="mt-3 rounded-lg border border-emerald-400 bg-white p-3">
+                      <p className="text-sm text-slate-900">Para: <strong>{createdInviteEmail}</strong></p>
+                      <p className="text-sm font-semibold text-slate-900">Código de un solo uso:</p>
+                      <code className="mt-1 block break-all text-sm text-slate-900">{createdInvite}</code>
+                    </div>
+                  )}
+                </div>
+              )}
+              {error && <p role="alert" className="mb-4 rounded bg-red-50 p-3 text-sm font-medium text-red-900">{error}</p>}
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => void logout()}
+                className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
+              >
+                <LogOut className="h-4 w-4" /> Cerrar sesión
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Acceso a cuentas">
+                {(['login', 'register', 'admin'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={mode === tab}
+                    onClick={() => changeMode(tab)}
+                    className={`rounded-lg px-3 py-2 text-sm font-semibold ${
+                      mode === tab ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
+                    }`}
+                  >
+                    {tab === 'login' ? 'Iniciar sesión' : tab === 'register' ? 'Crear cuenta' : 'Administrador'}
+                  </button>
+                ))}
+              </div>
+
+              {mode === 'admin' && (
+                <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm font-medium leading-relaxed text-amber-950">
+                  Solo funciona si el administrador configuró previamente una clave secreta en el servidor. La cuenta inicial se puede crear una sola vez.
+                </p>
+              )}
+
+              <form key={mode} onSubmit={(event) => void submit(event)} className="space-y-4" autoComplete={mode === 'login' ? 'on' : 'off'}>
+                {mode !== 'login' && (
+                  <label className="block text-sm font-semibold text-slate-900">
+                    Nombre
+                    <input
+                      required minLength={2} maxLength={100} autoComplete="name"
+                      name={`${mode}-name`}
+                      value={name} onChange={(event) => updateAuthField('name', event.target.value)}
+                      className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900 focus:outline focus:outline-2 focus:outline-blue-700"
+                    />
+                  </label>
+                )}
+                <label className="block text-sm font-semibold text-slate-900">
+                  Correo electrónico
+                  <input
+                    required type="email" maxLength={254}
+                    name={`${mode}-email`}
+                    autoComplete={mode === 'login' ? 'username' : 'off'}
+                    value={email} onChange={(event) => updateAuthField('email', event.target.value)}
+                    className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900 focus:outline focus:outline-2 focus:outline-blue-700"
+                  />
+                </label>
+                <label className="block text-sm font-semibold text-slate-900">
+                  Contraseña
+                  <span className="relative mt-1 block">
+                    <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
+                    <input
+                      required type="password" minLength={mode === 'login' ? undefined : 12} maxLength={256}
+                      name={`${mode}-password`}
+                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                      value={password} onChange={(event) => updateAuthField('password', event.target.value)}
+                      className="block w-full rounded-lg border border-slate-400 py-2 pl-9 pr-3 text-slate-900 focus:outline focus:outline-2 focus:outline-blue-700"
+                    />
+                  </span>
+                  {mode !== 'login' && <span className="mt-1 block text-xs font-normal text-slate-700">Usa al menos 12 caracteres.</span>}
+                </label>
+
+                {mode !== 'login' && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="block text-sm font-semibold text-slate-900">
+                      Localidad o municipio
+                      <input
+                        required maxLength={100} value={locality}
+                        onChange={(event) => setLocality(event.target.value)}
+                        className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900"
+                      />
+                    </label>
+                    <label className="block text-sm font-semibold text-slate-900">
+                      Zona de referencia
+                      <select
+                        value={favoriteStationId}
+                        onChange={(event) => setFavoriteStationId(event.target.value)}
+                        className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900"
+                      >
+                        {stations.map((station) => (
+                          <option key={station.id} value={station.id}>{station.name}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block text-sm font-semibold text-slate-900">
+                      Perfil de salud
+                      <select
+                        value={healthProfile}
+                        onChange={(event) => setHealthProfile(event.target.value as UserProfile['healthProfile'])}
+                        className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900"
+                      >
+                        {Object.entries(HEALTH_PROFILE_LABELS).map(([value, label]) => (
+                          <option key={value} value={value}>{label}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium text-slate-900">
+                      <input
+                        type="checkbox" checked={notificationsEnabled}
+                        onChange={(event) => setNotificationsEnabled(event.target.checked)}
+                      />
+                      Recibir avisos
+                    </label>
+                  </div>
+                )}
+
+                {mode === 'register' && (
+                  <label className="block text-sm font-semibold text-slate-900">
+                    Código de invitación (solo si te designaron administradora)
+                    <input
+                      type="password" autoComplete="off" value={inviteCode}
+                      onChange={(event) => setInviteCode(event.target.value)}
+                      className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900"
+                    />
+                  </label>
+                )}
+
+                {mode === 'admin' && (
+                  <label className="block text-sm font-semibold text-slate-900">
+                    Clave de configuración inicial
+                    <input
+                      required type="password" autoComplete="off" value={setupToken}
+                      onChange={(event) => setSetupToken(event.target.value)}
+                      className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900"
+                    />
+                  </label>
+                )}
+
+                {mode === 'register' && (
+                  <p className="rounded-lg border border-sky-300 bg-sky-50 p-3 text-sm text-sky-950">
+                    Después de crear tu cuenta, podrás activar tu ubicación desde el mapa. AIREA solo la consultará si presionas esa opción y autorizas el permiso del navegador; no se guarda en tu perfil.
+                  </p>
+                )}
+
+                {error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-900">{error}</p>}
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full rounded-lg bg-slate-900 px-4 py-3 font-bold text-white hover:bg-slate-700 disabled:opacity-50"
+                >
+                  {isSubmitting ? 'Procesando…' : mode === 'login' ? 'Iniciar sesión' : mode === 'register' ? 'Crear cuenta' : 'Crear administrador'}
+                </button>
+              </form>
+            </>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+};

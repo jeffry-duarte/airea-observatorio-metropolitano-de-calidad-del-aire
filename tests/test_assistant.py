@@ -1,0 +1,126 @@
+import os
+import unittest
+from unittest.mock import patch
+
+from fastapi import HTTPException
+
+from backend.airea_api.api.routes import assistant
+
+
+class FakeResponse:
+    def __init__(
+        self,
+        *,
+        is_success: bool = True,
+        status_code: int = 200,
+        payload: dict | None = None,
+    ):
+        self.is_success = is_success
+        self.status_code = status_code
+        self.payload = payload or {}
+
+    def json(self):
+        return self.payload
+
+
+class FakeGeminiClient:
+    response = None
+    request_params = None
+
+    def __init__(self, timeout: int):
+        self.timeout = timeout
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *_args):
+        return False
+
+    async def post(self, _url: str, *, params: dict, **_kwargs):
+        type(self).request_params = params
+        return self.response
+
+
+class AssistantGeminiTests(unittest.IsolatedAsyncioTestCase):
+    async def test_status_uses_gemini_key(self):
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}, clear=True):
+            status = assistant.assistant_status()
+
+        self.assertTrue(status["configured"])
+        self.assertEqual(status["provider"], "gemini")
+        self.assertEqual(status["model"], "gemini-flash-lite-latest")
+
+    async def test_status_prefers_gemini_when_both_providers_are_configured(self):
+        with patch.dict(os.environ, {
+            "GEMINI_API_KEY": "gemini-test-key",
+            "OPENAI_API_KEY": "openai-test-key",
+        }, clear=True):
+            status = assistant.assistant_status()
+
+        self.assertEqual(status["provider"], "gemini")
+
+    async def test_status_reports_unconfigured_without_keys(self):
+        with patch.dict(os.environ, {}, clear=True):
+            status = assistant.assistant_status()
+
+        self.assertFalse(status["configured"])
+        self.assertIsNone(status["provider"])
+        self.assertIsNone(status["model"])
+
+    async def test_gemini_success_response_is_returned(self):
+        client = FakeGeminiClient
+        client.response = FakeResponse(payload={
+            "candidates": [{
+                "content": {"parts": [{"text": "Respuesta de prueba"}]}
+            }]
+        })
+
+        with (
+            patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}, clear=True),
+            patch.object(assistant.httpx, "AsyncClient", client),
+        ):
+            result = await assistant.chat(
+                assistant.ChatRequest(
+                    messages=[assistant.ChatMessage(role="user", content="Hola")]
+                )
+            )
+
+        self.assertEqual(result["answer"], "Respuesta de prueba")
+        self.assertEqual(client.request_params["key"], "test-key")
+
+    async def test_gemini_rate_limit_suggests_retry(self):
+        client = FakeGeminiClient
+        client.response = FakeResponse(is_success=False, status_code=429)
+
+        with (
+            patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}, clear=True),
+            patch.object(assistant.httpx, "AsyncClient", client),
+            self.assertRaises(HTTPException) as raised,
+        ):
+            await assistant.chat(
+                assistant.ChatRequest(
+                    messages=[assistant.ChatMessage(role="user", content="Hola")]
+                )
+            )
+
+        self.assertEqual(raised.exception.status_code, 503)
+        self.assertIn("límite temporal", raised.exception.detail)
+
+    async def test_gemini_rejected_key_reports_authentication_error(self):
+        client = FakeGeminiClient
+        client.response = FakeResponse(is_success=False, status_code=401)
+
+        with (
+            patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}, clear=True),
+            patch.object(assistant.httpx, "AsyncClient", client),
+            self.assertRaises(HTTPException) as raised,
+        ):
+            await assistant.chat(
+                assistant.ChatRequest(
+                    messages=[assistant.ChatMessage(role="user", content="Hola")]
+                )
+            )
+
+        self.assertEqual(raised.exception.status_code, 503)
+        self.assertIn("rechazó la clave API", raised.exception.detail)
+        self.assertIn("GEMINI_API_KEY", raised.exception.detail)

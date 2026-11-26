@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 550 484" role="img" aria-labelledby="title">
+  <title id="title">AIREA - Observatorio Metropolitano de Calidad del Aire</title>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M169 222c-25 0-45 20-45 45v73" stroke="#1ca6a8" stroke-width="10"/>
+    <path d="M381 222c25 0 45 20 45 45v73" stroke="#1ca6a8" stroke-width="10"/>
+    <path d="M137 278c-28 4-51 20-65 44M413 278c28 4 51 20 65 44" stroke="#123d62" stroke-width="5" opacity=".7"/>
+  </g>
+  <g stroke="#17324d" fill="none" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M224 292v-65c0-26 20-46 46-46 25 0 45 20 45 45 0 24-20 44-45 44h-1"/>
+    <path d="M270 270v126"/>
+    <path d="M316 270v126"/>
+  </g>
+  <g fill="#39bfb2">
+    <path d="M270 192c-29-27-38-66-23-108 6-18 17-34 31-48 14 17 25 36 29 57 7 37-8 75-37 99z"/>
+    <path d="M278 176c-16-22-27-47-29-74" fill="none" stroke="#07162b" stroke-width="10" stroke-linecap="round"/>
+  </g>
+  <path d="M249 239c-15-20-19-45-12-69" fill="none" stroke="#2cae82" stroke-width="9" stroke-linecap="round"/>
+  <g fill="#fff" stroke="#07162b" stroke-width="7" paint-order="stroke" stroke-linejoin="round" font-family="Arial, Helvetica, sans-serif" font-weight="900">
+    <text x="275" y="424" text-anchor="middle" font-size="112" letter-spacing="-5">AIREA</text>
+  </g>
+  <circle cx="466" cy="374" r="18" fill="#39bfb2"/>
+  <path d="M91 391c32-18 61-12 87 4 34 21 67 25 97 11 41-19 76-16 112 7 29 18 58 20 91 5l-5 31H75z" fill="#2d75a3" opacity=".28"/>
+</svg>
