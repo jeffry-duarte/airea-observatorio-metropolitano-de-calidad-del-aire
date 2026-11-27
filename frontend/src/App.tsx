@@ -4,6 +4,7 @@
  */
 
 import React, { lazy, Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { apiFetch } from './api';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -291,7 +292,7 @@ export default function App() {
     localStorage.removeItem('airea_current_user');
     localStorage.removeItem('airea_registered_users');
     let active = true;
-    void fetch('/api/auth/me', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+    void apiFetch('/api/auth/me', { headers: { Accept: 'application/json' } })
       .then(async (response) => {
         if (!response.ok) throw new Error(`Session check failed with status ${response.status}.`);
         return await response.json() as { user: UserProfile | null };
@@ -461,7 +462,7 @@ export default function App() {
   }, [currentUser, startUserLocationWatch]);
 
   const handleLogout = async () => {
-    const response = await fetch('/api/auth/logout', {
+    const response = await apiFetch('/api/auth/logout', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },

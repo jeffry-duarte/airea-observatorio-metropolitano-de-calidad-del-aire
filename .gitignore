@@ -8,7 +8,10 @@ coverage/
 .DS_Store
 *.log
 .env
-data/
+**/.env
+**/.env.*
+!**/.env.example
+/data/
 .gmp_cache/
 .vscode/
 archive/

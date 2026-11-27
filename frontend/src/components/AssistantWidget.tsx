@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { apiFetch } from '../api';
 import { ChevronDown, LoaderCircle, MapPin, Send, X } from 'lucide-react';
 import { stopWatchingBrowserLocation, watchBrowserLocation } from '../data/userLocation';
 import type { UserLocation } from '../data/userLocation';
@@ -60,7 +61,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({
     let active = true;
     setIsConfigured(null);
     setStatusError('');
-    void fetch('/api/assistant/status', {
+    void apiFetch('/api/assistant/status', {
       headers: { Accept: 'application/json' },
       cache: 'no-store'
     })
@@ -189,7 +190,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({
       }
       let answer: string;
       try {
-        const response = await fetch('/api/assistant/chat', {
+        const response = await apiFetch('/api/assistant/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({

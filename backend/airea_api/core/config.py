@@ -23,7 +23,11 @@ DATABASE_PATH = Path(
 ).expanduser()
 if not DATABASE_PATH.is_absolute():
     DATABASE_PATH = (PROJECT_ROOT / DATABASE_PATH).resolve()
-SUPABASE_DATABASE_URL = os.getenv("SUPABASE_DATABASE_URL", "").strip()
+SUPABASE_DATABASE_URL = (
+    os.getenv("DATABASE_URL")
+    or os.getenv("SUPABASE_DATABASE_URL")
+    or ""
+).strip()
 SUPABASE_AUTH_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
 SUPABASE_AUTH_KEY = os.getenv("SUPABASE_ANON_KEY", "").strip() or os.getenv(
     "SUPABASE_PUBLISHABLE_KEY", ""
@@ -31,11 +35,17 @@ SUPABASE_AUTH_KEY = os.getenv("SUPABASE_ANON_KEY", "").strip() or os.getenv(
 TEST_DATABASE_URL = os.getenv("AIREA_TEST_DATABASE_URL", "").strip()
 
 PUBLIC_ORIGIN = (
-    os.getenv("AIREA_PUBLIC_ORIGIN") or os.getenv("RENDER_EXTERNAL_URL", "")
+    os.getenv("FRONTEND_URL")
+    or os.getenv("AIREA_PUBLIC_ORIGIN")
+    or os.getenv("RENDER_EXTERNAL_URL", "")
 ).rstrip("/")
 PUBLIC_ORIGINS = tuple(
     origin.strip().rstrip("/")
-    for origin in os.getenv("AIREA_PUBLIC_ORIGINS", "").split(",")
+    for origin in (
+        os.getenv("AIREA_PUBLIC_ORIGINS")
+        or os.getenv("FRONTEND_URL")
+        or ""
+    ).split(",")
     if origin.strip()
 )
 if not PUBLIC_ORIGINS and PUBLIC_ORIGIN:
@@ -52,7 +62,7 @@ API_DOCS_ENABLED = os.getenv("AIREA_API_DOCS_ENABLED", "false").lower() in {
 }
 SESSION_COOKIE = "airea_session"
 SESSION_LIFETIME_SECONDS = 60 * 60 * 24
-JWT_SECRET = os.getenv("AIREA_JWT_SECRET", "")
+JWT_SECRET = os.getenv("SECRET_KEY") or os.getenv("AIREA_JWT_SECRET", "")
 ALLOWED_HEALTH_PROFILES = {"general", "cyclist", "respiratory", "elderly"}
 EMAIL_PATTERN = r"^[^\s@]+@[^\s@]+\.[^\s@]+$"
 AIR_QUALITY_API = "https://air-quality-api.open-meteo.com/v1/air-quality"

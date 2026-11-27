@@ -5,12 +5,14 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 
 from backend.airea_api.api.routes import admin, air_quality, assistant, auth, health, site
 from backend.airea_api.core.config import (
     API_DOCS_ENABLED,
     FRONTEND_DIST,
     IS_PRODUCTION,
+    PUBLIC_ORIGINS,
 )
 from backend.airea_api.core.security import validate_jwt_secret
 from backend.airea_api.core.request_size_limit import RequestSizeLimitMiddleware
@@ -44,6 +46,19 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.add_middleware(RequestSizeLimitMiddleware)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        *PUBLIC_ORIGINS,
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 logger = logging.getLogger(__name__)
 
 

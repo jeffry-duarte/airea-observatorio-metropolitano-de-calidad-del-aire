@@ -1,0 +1,121 @@
+import type { MapPlace } from './mapPlace';
+
+let lastPlaceSearchAt = 0;
+
+const MAP_INTENT = /\b(?:ub[ií]ca(?:r|me)?|b[uú]sca(?:r|me)?|encuentra|encontrar|localiza(?:r|me)?|ll[eé]vame|d[oó]nde\s+(?:queda|est[aá]|se encuentra)|mu[eé]strame\s+en\s+el\s+mapa|ver\s+en\s+el\s+mapa|c[oó]mo\s+(?:llego|llegar)\s+a)(?=$|[\s,?.!])/i;
+const SHOW_ON_MAP_INTENT = /\b(?:mu[eé]strame|muestra|mostrarme|ver|ub[ií]ca|b[uú]sca)\s+(.+?)\s+en\s+(?:el\s+)?mapa\b/i;
+const PLACE_FILLER = /^(?:(?:oye|por favor|me puedes ayudar a|puedes ayudarme a|ay[uú]dame a|necesito que me|quiero que me|quiero|quisiera|podr[ií]as)\s+)+/i;
+
+export function normalizeMapPlaceQuery(query: string): string {
+  return query
+    .replace(/\bzipaquiera\b/gi, 'Zipaquirá')
+    .trim();
+}
+
+export function getMapPlaceQuery(message: string): string | null {
+  const intentMatch = MAP_INTENT.exec(message);
+  const mapMatch = SHOW_ON_MAP_INTENT.exec(message);
+  if ((!intentMatch || intentMatch.index === undefined) && !mapMatch) {
+    const bareQuery = message
+      .replace(/^[\s,.:;¿¡"'`-]+/, '')
+      .replace(/[\s?¿!¡.,;:]+$/g, '')
+      .trim();
+    const looksLikePlace = (
+      bareQuery.length >= 2
+      && bareQuery.length <= 100
+      && !/[?¿]/.test(message)
+      && !/\b(?:hola|gracias|cómo|como|qué|que|por qué|porque|explica|ayuda|aire|estación|estaciones|pronóstico|salud|accesibilidad|recomendaciones)\b/i.test(bareQuery)
+    );
+    return looksLikePlace ? normalizeMapPlaceQuery(bareQuery) : null;
+  }
+
+  let query = mapMatch && (!intentMatch || mapMatch.index < intentMatch.index)
+    ? mapMatch[1]
+    : message.slice(intentMatch!.index + intentMatch![0].length);
+  query = query
+    .replace(/^[\s,.:;¿¡"'`-]+/, '')
+    .replace(/[\s?¿!¡.,;:]+$/g, '')
+    .replace(/\s+(?:en|dentro del)\s+(?:el\s+)?mapa$/i, '')
+    .replace(PLACE_FILLER, '')
+    .trim();
+
+  if (/^(?:sitio|lugar|ubicaci[oó]n|direcci[oó]n|mapa|algo)\b/i.test(query)) {
+    return null;
+  }
+  if (query.length < 2) return null;
+  return normalizeMapPlaceQuery(query);
+}
+
+export function isMapPlaceRequest(message: string): boolean {
+  return MAP_INTENT.test(message) || SHOW_ON_MAP_INTENT.test(message);
+}
+
+export async function searchPlaces(
+  query: string,
+  options: { signal?: AbortSignal } = {}
+): Promise<MapPlace[]> {
+  if (Date.now() - lastPlaceSearchAt < 1000) {
+    throw new Error('Espera un momento antes de volver a buscar un lugar.');
+  }
+  lastPlaceSearchAt = Date.now();
+
+  const params = new URLSearchParams({
+    q: normalizeMapPlaceQuery(query),
+    format: 'jsonv2',
+    limit: '5',
+    countrycodes: 'co',
+    'accept-language': 'es',
+    bounded: '1',
+    viewbox: '-74.95,5.90,-73.05,3.73'
+  });
+  const response = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, {
+    headers: { Accept: 'application/json' },
+    signal: options.signal
+  });
+  if (!response.ok) {
+    throw new Error('El servicio de búsqueda de lugares no está disponible. Inténtalo más tarde.');
+  }
+
+  const results = await response.json() as Array<{
+    lat: string;
+    lon: string;
+    display_name: string;
+    type?: string;
+  }>;
+  if (!Array.isArray(results)) {
+    throw new Error('El servicio de búsqueda devolvió una respuesta no válida.');
+  }
+  return results.flatMap((result) => {
+    const latitude = Number(result.lat);
+    const longitude = Number(result.lon);
+    if (
+      !Number.isFinite(latitude)
+      || !Number.isFinite(longitude)
+      || typeof result.display_name !== 'string'
+      || latitude < -90
+      || latitude > 90
+      || longitude < -180
+      || longitude > 180
+      || latitude < 3.73
+      || latitude > 5.90
+      || longitude < -74.95
+      || longitude > -73.05
+    ) return [];
+    return [{
+      latitude,
+      longitude,
+      displayName: result.display_name,
+      type: result.type ?? 'lugar'
+    }];
+  }).sort((left, right) => {
+    const normalizedQuery = normalizeMapPlaceQuery(query).toLocaleLowerCase();
+    const leftName = left.displayName.toLocaleLowerCase();
+    const rightName = right.displayName.toLocaleLowerCase();
+    const leftExact = leftName.includes(normalizedQuery) ? 0 : 1;
+    const rightExact = rightName.includes(normalizedQuery) ? 0 : 1;
+    if (leftExact !== rightExact) return leftExact - rightExact;
+    const leftRegional = /cundinamarca|bogot[aá]/i.test(left.displayName) ? 0 : 1;
+    const rightRegional = /cundinamarca|bogot[aá]/i.test(right.displayName) ? 0 : 1;
+    return leftRegional - rightRegional;
+  });
+}

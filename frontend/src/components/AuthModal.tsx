@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { apiFetch } from '../api';
 import { Lock, LogOut, User, X } from 'lucide-react';
 import { UserProfile, HEALTH_PROFILE_LABELS } from '../types/auth';
 import { Station } from '../data/airQualityData';
@@ -34,7 +35,7 @@ async function sendAuthRequest(mode: AuthMode, data: Record<string, unknown>): P
     : mode === 'register'
       ? '/api/auth/register'
       : '/api/auth/bootstrap-admin';
-  const response = await fetch(endpoint, {
+  const response = await apiFetch(endpoint, {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -172,7 +173,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setError('');
     setIsSubmitting(true);
     try {
-      const response = await fetch('/api/auth/profile', {
+      const response = await apiFetch('/api/auth/profile', {
         method: 'PATCH',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -194,7 +195,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setCreatedInvite('');
     setIsSubmitting(true);
     try {
-      const response = await fetch('/api/admin/invites', {
+      const response = await apiFetch('/api/admin/invites', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },

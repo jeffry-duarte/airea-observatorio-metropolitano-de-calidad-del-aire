@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { apiFetch } from '../api';
 import { AlertTriangle, ArrowRight, Baby, CheckCircle, HeartPulse, Info, ShieldAlert, TrendingUp, Wind } from 'lucide-react';
 import { HEALTH_GUIDELINES, Station } from '../data/airQualityData';
 import { getUsAqiCategory } from '../data/liveAirQuality';
@@ -208,7 +209,7 @@ export const ForecastHealthTab: React.FC<ForecastHealthTabProps> = ({
     });
 
     setForecastStatus('loading');
-    void fetch(`/api/air-quality/forecast?${params}`, {
+    void apiFetch(`/api/air-quality/forecast?${params}`, {
       signal: controller.signal,
       credentials: 'same-origin',
       headers: { Accept: 'application/json' }
