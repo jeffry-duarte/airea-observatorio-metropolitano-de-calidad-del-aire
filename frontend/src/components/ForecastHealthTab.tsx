@@ -211,7 +211,6 @@ export const ForecastHealthTab: React.FC<ForecastHealthTabProps> = ({
     setForecastStatus('loading');
     void apiFetch(`/api/air-quality/forecast?${params}`, {
       signal: controller.signal,
-      credentials: 'same-origin',
       headers: { Accept: 'application/json' }
     })
       .then(async (response) => {

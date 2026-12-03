@@ -1,4 +1,5 @@
 import type { Station } from './airQualityData';
+import { apiFetch } from '../api';
 
 export interface AirQualityMeasurement {
   time: string;
@@ -55,8 +56,7 @@ export async function fetchCurrentAirReadings(
     timezone: 'America/Bogota'
   });
 
-  const response = await fetch(`/api/air-quality?${params.toString()}`, {
-    credentials: 'same-origin',
+  const response = await apiFetch(`/api/air-quality?${params.toString()}`, {
     headers: { Accept: 'application/json' },
     signal: options.signal
   });
@@ -128,8 +128,7 @@ export async function fetchHourlyAirQualityForecast(
     latitude: String(latitude),
     longitude: String(longitude)
   });
-  const response = await fetch(`/api/air-quality/forecast?${params.toString()}`, {
-    credentials: 'same-origin',
+  const response = await apiFetch(`/api/air-quality/forecast?${params.toString()}`, {
     headers: { Accept: 'application/json' },
     signal: options.signal
   });

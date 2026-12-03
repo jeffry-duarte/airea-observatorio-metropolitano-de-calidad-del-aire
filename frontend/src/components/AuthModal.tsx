@@ -37,7 +37,6 @@ async function sendAuthRequest(mode: AuthMode, data: Record<string, unknown>): P
       : '/api/auth/bootstrap-admin';
   const response = await apiFetch(endpoint, {
     method: 'POST',
-    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(data)
   });
@@ -175,7 +174,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     try {
       const response = await apiFetch('/api/auth/profile', {
         method: 'PATCH',
-        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ locality, favoriteStationId, healthProfile, notificationsEnabled })
       });
@@ -197,7 +195,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     try {
       const response = await apiFetch('/api/admin/invites', {
         method: 'POST',
-        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ email: inviteEmail })
       });

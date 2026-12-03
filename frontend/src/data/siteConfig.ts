@@ -76,7 +76,6 @@ export function applyStationOverrides(
 
 export async function fetchSiteConfig(): Promise<SiteConfig> {
   const response = await apiFetch('/api/site/config', {
-    credentials: 'same-origin',
     headers: { Accept: 'application/json' }
   });
   if (!response.ok) {
@@ -96,7 +95,6 @@ export async function requestAdminJson<T>(
 ): Promise<T> {
   const response = await apiFetch(path, {
     ...init,
-    credentials: 'same-origin',
     headers: {
       Accept: 'application/json',
       ...(init.body ? { 'Content-Type': 'application/json' } : {}),

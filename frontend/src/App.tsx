@@ -464,7 +464,6 @@ export default function App() {
   const handleLogout = async () => {
     const response = await apiFetch('/api/auth/logout', {
       method: 'POST',
-      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: '{}'
     });
