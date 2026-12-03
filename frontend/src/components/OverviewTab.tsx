@@ -109,10 +109,10 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       >
         <div className="flex min-w-0 flex-col gap-4">
           <div className="space-y-2">
-            <h2 id="telemetry-overview-title" className="text-xl font-bold text-[#111827] sm:text-2xl">
+            <h2 id="telemetry-overview-title" className="text-xl font-bold text-[#111827] dark:text-slate-100 sm:text-2xl">
               Resumen de calidad del aire
             </h2>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-[#515F74]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-[#515F74] dark:text-slate-300">
               <span className="font-semibold">Bogotá y Cundinamarca</span>
               <span aria-hidden="true">·</span>
               <span id="live-clock" aria-live="polite">{statusMessage}</span>
@@ -120,7 +120,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 type="button"
                 onClick={onRefreshAir}
                 disabled={airDataStatus === 'loading' || airDataStatus === 'refreshing'}
-                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold text-[#111827] hover:bg-slate-100 disabled:cursor-wait disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold text-[#111827] hover:bg-slate-100 disabled:cursor-wait disabled:opacity-50 dark:text-slate-100 dark:hover:bg-slate-800"
                 aria-label="Actualizar estimaciones de calidad del aire"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${airDataStatus === 'refreshing' ? 'animate-spin' : ''}`} />
@@ -132,10 +132,10 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           <article className="rounded-2xl border border-[#DEE2E6] bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B] dark:text-slate-400">
                   {citizenMode ? 'Índice estimado' : 'Índice de calidad del aire · US AQI'}
                 </p>
-                <p className="mt-1 text-sm text-[#515F74]">
+                <p className="mt-1 text-sm text-[#515F74] dark:text-slate-300">
                   Promedio de las zonas consultadas
                 </p>
               </div>
@@ -151,7 +151,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
               <span className="font-mono text-6xl font-extrabold leading-none tracking-tight text-[#111827] dark:text-white sm:text-7xl">
                 {averageUsAqi === null ? '—' : Math.round(averageUsAqi)}
               </span>
-              <span className="pb-1 text-sm font-medium text-[#515F74]">
+              <span className="pb-1 text-sm font-medium text-[#515F74] dark:text-slate-300">
                 {citizenMode ? 'calidad del aire' : 'US AQI estimado'}
               </span>
             </div>
