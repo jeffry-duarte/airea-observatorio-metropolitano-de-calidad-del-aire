@@ -24,6 +24,49 @@
   background-attachment: fixed;
 }
 
+.airea-atmosphere-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.airea-atmosphere-wave {
+  fill: none;
+  stroke: rgb(39 142 175 / 22%);
+  stroke-width: 1.4;
+}
+
+.airea-atmosphere-wave-dashed {
+  stroke: rgb(36 147 139 / 20%);
+  stroke-dasharray: 4 8;
+}
+
+.airea-atmosphere-hill-far {
+  fill: #dce8ef;
+  opacity: 0.48;
+}
+
+.airea-atmosphere-hill-mid {
+  fill: #cbdce7;
+  opacity: 0.38;
+}
+
+.airea-atmosphere-hill-near {
+  fill: #b7ccd9;
+  opacity: 0.3;
+}
+
+.airea-atmosphere-particle {
+  fill: #fff;
+  opacity: 0.62;
+}
+
+.high-contrast .airea-atmosphere-backdrop {
+  display: none;
+}
+
 .dark .airea-citizen-background {
   background:
     radial-gradient(circle at 12% 8%, rgb(16 185 129 / 9%), transparent 22rem),
@@ -40,6 +83,34 @@
     linear-gradient(145deg, #090f1a 0%, #0d1726 100%) !important;
   background-size: 32px 32px, 32px 32px, auto, auto;
   background-attachment: fixed;
+}
+
+.dark .airea-atmosphere-wave {
+  stroke: rgb(91 190 220 / 20%);
+}
+
+.dark .airea-atmosphere-wave-dashed {
+  stroke: rgb(76 190 168 / 18%);
+}
+
+.dark .airea-atmosphere-hill-far {
+  fill: #142a3d;
+  opacity: 0.58;
+}
+
+.dark .airea-atmosphere-hill-mid {
+  fill: #10243a;
+  opacity: 0.72;
+}
+
+.dark .airea-atmosphere-hill-near {
+  fill: #0c1a2c;
+  opacity: 0.84;
+}
+
+.dark .airea-atmosphere-particle {
+  fill: #9edbd0;
+  opacity: 0.15;
 }
 
 #nl-badge-frame,

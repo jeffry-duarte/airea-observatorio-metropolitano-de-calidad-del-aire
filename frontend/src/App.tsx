@@ -9,6 +9,7 @@ import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { AccessibilityModal, AccessibilitySettings } from './components/AccessibilityModal';
+import { AtmosphericBackdrop } from './components/AtmosphericBackdrop';
 import { LandingHeroGate } from './components/LandingHeroGate';
 import { UserProfile } from './types/auth';
 import { STATIONS_DATA } from './data/airQualityData';
@@ -740,6 +741,7 @@ export default function App() {
   // Observatory Main Dashboard View
   return (
     <div className={`airea-technical-background min-h-screen flex flex-col text-[#191C1D] dark:text-[#F1F5F9] transition-colors duration-300 ${accessibilitySettings.highContrast ? 'high-contrast' : ''}`}>
+      <AtmosphericBackdrop />
       {/* Accessible skip link for keyboard screen-reader navigation */}
       <a
         href="#main-content"

@@ -8,6 +8,7 @@ import type { UserLocation } from '../data/userLocation';
 import type { AssistantMapSelection } from '../data/mapPlace';
 import type { UserProfile } from '../types/auth';
 import { Header } from './Header';
+import { AtmosphericBackdrop } from './AtmosphericBackdrop';
 
 interface CitizenDashboardProps {
   liveReadings: LiveAirReadings;
@@ -76,6 +77,7 @@ export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({
 
   return (
     <div className="airea-citizen-background min-h-screen text-slate-900 dark:text-slate-100">
+      <AtmosphericBackdrop />
       <Header
         activeTab="inicio"
         setActiveTab={() => {}}
