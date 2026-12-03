@@ -41,9 +41,44 @@ const CURRENT_FIELDS = [
   'ozone',
   'us_aqi'
 ].join(',');
+const OPEN_METEO_AIR_QUALITY_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 
 const numericValue = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
+
+async function fetchAirQualityResponse(
+  apiPath: string,
+  openMeteoParams: URLSearchParams,
+  options: { signal?: AbortSignal }
+): Promise<Response> {
+  let apiResponse: Response | null = null;
+  try {
+    apiResponse = await apiFetch(apiPath, {
+      headers: { Accept: 'application/json' },
+      signal: options.signal
+    });
+  } catch (error) {
+    if (options.signal?.aborted) throw error;
+    console.warn('No se pudo consultar el proxy de calidad del aire; se probará Open-Meteo.', error);
+  }
+
+  if (apiResponse?.ok) return apiResponse;
+  if (apiResponse && apiResponse.status !== 502) {
+    throw new Error(`La fuente de calidad del aire respondió ${apiResponse.status}.`);
+  }
+  if (apiResponse) {
+    console.warn('El proxy de calidad del aire respondió 502; se probará Open-Meteo directamente.');
+  }
+
+  const directResponse = await fetch(`${OPEN_METEO_AIR_QUALITY_URL}?${openMeteoParams}`, {
+    headers: { Accept: 'application/json' },
+    signal: options.signal
+  });
+  if (!directResponse.ok) {
+    throw new Error(`Open-Meteo respondió ${directResponse.status} a la consulta de calidad del aire.`);
+  }
+  return directResponse;
+}
 
 export async function fetchCurrentAirReadings(
   stations: readonly Pick<Station, 'id' | 'lat' | 'lon'>[],
@@ -56,14 +91,11 @@ export async function fetchCurrentAirReadings(
     timezone: 'America/Bogota'
   });
 
-  const response = await apiFetch(`/api/air-quality?${params.toString()}`, {
-    headers: { Accept: 'application/json' },
-    signal: options.signal
-  });
-
-  if (!response.ok) {
-    throw new Error(`La fuente de calidad del aire respondió ${response.status}.`);
-  }
+  const response = await fetchAirQualityResponse(
+    `/api/air-quality?${params.toString()}`,
+    params,
+    options
+  );
 
   const payload = await response.json() as OpenMeteoLocation | OpenMeteoLocation[] | Record<string, unknown>;
 
@@ -128,13 +160,18 @@ export async function fetchHourlyAirQualityForecast(
     latitude: String(latitude),
     longitude: String(longitude)
   });
-  const response = await apiFetch(`/api/air-quality/forecast?${params.toString()}`, {
-    headers: { Accept: 'application/json' },
-    signal: options.signal
+  const openMeteoParams = new URLSearchParams({
+    latitude: String(latitude),
+    longitude: String(longitude),
+    hourly: 'pm2_5,us_aqi',
+    forecast_days: '5',
+    timezone: 'America/Bogota'
   });
-  if (!response.ok) {
-    throw new Error(`El pronóstico de calidad del aire respondió ${response.status}.`);
-  }
+  const response = await fetchAirQualityResponse(
+    `/api/air-quality/forecast?${params.toString()}`,
+    openMeteoParams,
+    options
+  );
 
   const payload = await response.json() as {
     hourly?: {

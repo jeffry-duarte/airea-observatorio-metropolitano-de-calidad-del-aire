@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { apiFetch } from '../api';
 import { AlertTriangle, ArrowRight, Baby, CheckCircle, HeartPulse, Info, ShieldAlert, TrendingUp, Wind } from 'lucide-react';
 import { HEALTH_GUIDELINES, Station } from '../data/airQualityData';
-import { getUsAqiCategory } from '../data/liveAirQuality';
-import type { AirDataStatus, LiveAirReadings } from '../data/liveAirQuality';
+import { fetchHourlyAirQualityForecast, getUsAqiCategory } from '../data/liveAirQuality';
+import type { AirDataStatus, HourlyAirQualityForecast, LiveAirReadings } from '../data/liveAirQuality';
 
 interface ForecastHealthTabProps {
   citizenMode: boolean;
@@ -16,21 +15,8 @@ interface ForecastHealthTabProps {
   stations: readonly Station[];
 }
 
-interface ForecastHour {
-  time: string;
-  pm2_5: number | null;
-  us_aqi: number | null;
-}
-
-interface ForecastResponse {
-  hourly?: {
-    time?: unknown;
-    pm2_5?: unknown;
-    us_aqi?: unknown;
-  };
-}
-
 type ForecastRange = '24h' | '48h' | '5d';
+type ForecastHour = HourlyAirQualityForecast;
 
 const isNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
@@ -203,36 +189,13 @@ export const ForecastHealthTab: React.FC<ForecastHealthTabProps> = ({
 
   useEffect(() => {
     const controller = new AbortController();
-    const params = new URLSearchParams({
-      latitude: String(selectedStation.lat),
-      longitude: String(selectedStation.lon)
-    });
-
     setForecastStatus('loading');
-    void apiFetch(`/api/air-quality/forecast?${params}`, {
-      signal: controller.signal,
-      headers: { Accept: 'application/json' }
-    })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`Forecast request failed with status ${response.status}.`);
-        return await response.json() as ForecastResponse;
-      })
-      .then((payload) => {
-        const times = payload.hourly?.time;
-        const pm25 = payload.hourly?.pm2_5;
-        const aqi = payload.hourly?.us_aqi;
-        if (!Array.isArray(times) || !Array.isArray(pm25) || !Array.isArray(aqi) || !times.length) {
-          throw new Error('Forecast response did not contain hourly air-quality data.');
-        }
-        const nextForecast = times.flatMap((time, index) => {
-          if (typeof time !== 'string') return [];
-          return [{
-            time,
-            pm2_5: isNumber(pm25[index]) ? pm25[index] : null,
-            us_aqi: isNumber(aqi[index]) ? aqi[index] : null
-          }];
-        });
-        if (!nextForecast.length) throw new Error('Forecast response contained no usable hourly data.');
+    void fetchHourlyAirQualityForecast(
+      selectedStation.lat,
+      selectedStation.lon,
+      { signal: controller.signal }
+    )
+      .then((nextForecast) => {
         setForecast(nextForecast);
         setForecastStatus('ready');
       })
