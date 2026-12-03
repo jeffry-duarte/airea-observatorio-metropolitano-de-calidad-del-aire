@@ -51,33 +51,35 @@ async function fetchAirQualityResponse(
   openMeteoParams: URLSearchParams,
   options: { signal?: AbortSignal }
 ): Promise<Response> {
-  let apiResponse: Response | null = null;
+  let directError: Error;
+
+  // Prefer browser egress to avoid Open-Meteo limits on Render's shared IP.
   try {
-    apiResponse = await apiFetch(apiPath, {
+    const directResponse = await fetch(`${OPEN_METEO_AIR_QUALITY_URL}?${openMeteoParams}`, {
       headers: { Accept: 'application/json' },
       signal: options.signal
     });
+    if (directResponse.ok) return directResponse;
+    directError = new Error(`Open-Meteo respondió ${directResponse.status}.`);
   } catch (error) {
     if (options.signal?.aborted) throw error;
-    console.warn('No se pudo consultar el proxy de calidad del aire; se probará Open-Meteo.', error);
+    directError = error instanceof Error ? error : new Error('No se pudo consultar Open-Meteo.');
   }
 
-  if (apiResponse?.ok) return apiResponse;
-  if (apiResponse && apiResponse.status !== 502) {
-    throw new Error(`La fuente de calidad del aire respondió ${apiResponse.status}.`);
+  try {
+    const apiResponse = await apiFetch(apiPath, {
+      headers: { Accept: 'application/json' },
+      signal: options.signal
+    });
+    if (apiResponse.ok) return apiResponse;
+    throw new Error(`El proxy de calidad del aire respondió ${apiResponse.status}.`);
+  } catch (error) {
+    if (options.signal?.aborted) throw error;
+    const proxyError = error instanceof Error ? error.message : 'Error desconocido.';
+    throw new Error(
+      `No se pudo consultar la calidad del aire. Open-Meteo: ${directError.message} Proxy: ${proxyError}`
+    );
   }
-  if (apiResponse) {
-    console.warn('El proxy de calidad del aire respondió 502; se probará Open-Meteo directamente.');
-  }
-
-  const directResponse = await fetch(`${OPEN_METEO_AIR_QUALITY_URL}?${openMeteoParams}`, {
-    headers: { Accept: 'application/json' },
-    signal: options.signal
-  });
-  if (!directResponse.ok) {
-    throw new Error(`Open-Meteo respondió ${directResponse.status} a la consulta de calidad del aire.`);
-  }
-  return directResponse;
 }
 
 export async function fetchCurrentAirReadings(

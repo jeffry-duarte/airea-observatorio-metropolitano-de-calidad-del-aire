@@ -91,122 +91,109 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           ? 'Hoy el aire puede molestar a personas sensibles.'
           : 'Hoy el aire puede ser incómodo para muchas personas.';
 
-  const citizenHelper = 'Estimación atmosférica horaria por celdas de modelo. No corresponde a una lectura directa de sensores RMCAB ni al índice oficial IBOCA.';
+  const citizenHelper = 'Estimación horaria del modelo CAMS. No es una medición directa de sensores ni el índice oficial IBOCA.';
+  const statusMessage = airDataStatus === 'error'
+    ? sourceTime ? `Último dato disponible: ${sourceTime}` : 'Sin información disponible por ahora.'
+    : airDataStatus === 'refreshing'
+      ? 'Actualizando estimaciones...'
+      : sourceTime ? `Actualizado: ${sourceTime}` : 'Consultando estimaciones...';
+  const overviewMessage = averageUsAqi === null && airDataStatus === 'error'
+    ? 'No pudimos obtener una estimación en este momento. Inténtalo de nuevo más tarde.'
+    : citizenMode ? citizenHeadline : citizenHelper;
 
   return (
     <div className="overview-dashboard w-full flex flex-col gap-8 sm:gap-10">
-      {/* Telemetry Header Section */}
-      <section className="w-full pt-4 pb-8 border-b border-[#DEE2E6]" aria-labelledby="telemetry-overview-title">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 pb-5 sm:pb-6">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="inline-block w-2 h-2 rounded-full bg-black animate-pulse"></span>
-              <span className="font-mono text-[10px] uppercase tracking-widest text-[#515F74] font-semibold">
-                CUENCA METROPOLITANA BOGOTÁ & CUNDINAMARCA • RED RMCAB
-              </span>
-            </div>
-            <p className="font-mono text-xs text-[#45464D] flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-black">
-                {citizenMode
-                  ? (airDataStatus === 'ready' || airDataStatus === 'refreshing' ? 'ACTUALIZADO RECIENTEMENTE' : 'CONSULTANDO EL AIRE HOY')
-                  : airDataStatus === 'ready' || airDataStatus === 'refreshing' ? 'MODELO CAMS • ACTUALIZACIÓN HORARIA' : 'FUENTE DE CALIDAD DEL AIRE'}
-              </span>
-              <span>/</span>
-              <span id="live-clock" className="text-[#515F74]">
-                {sourceTime ? (citizenMode ? `Actualizado: ${sourceTime}` : `${sourceTime} COT`) : airDataStatus === 'error' ? 'No se pudo obtener el dato' : 'Consultando estimaciones...'}
-              </span>
+      <section
+        className="grid w-full gap-4 border-b border-[#DEE2E6] pb-6 pt-2 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,0.9fr)]"
+        aria-labelledby="telemetry-overview-title"
+      >
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="space-y-2">
+            <h2 id="telemetry-overview-title" className="text-xl font-bold text-[#111827] sm:text-2xl">
+              Resumen de calidad del aire
+            </h2>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-[#515F74]">
+              <span className="font-semibold">Bogotá y Cundinamarca</span>
+              <span aria-hidden="true">·</span>
+              <span id="live-clock" aria-live="polite">{statusMessage}</span>
               <button
                 type="button"
                 onClick={onRefreshAir}
                 disabled={airDataStatus === 'loading' || airDataStatus === 'refreshing'}
-                className="inline-flex items-center gap-1.5 text-black hover:text-emerald-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold text-[#111827] hover:bg-slate-100 disabled:cursor-wait disabled:opacity-50"
                 aria-label="Actualizar estimaciones de calidad del aire"
-                title="Actualizar estimaciones"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${airDataStatus === 'refreshing' ? 'animate-spin' : ''}`} />
-                <span className="sr-only">Actualizar estimaciones</span>
+                <RefreshCw className={`h-3.5 w-3.5 ${airDataStatus === 'refreshing' ? 'animate-spin' : ''}`} />
+                <span>Actualizar</span>
               </button>
-            </p>
-          </div>
-
-          {/* Estimated pollutant parameters */}
-          <div
-            role="group"
-            aria-label="Promedios estimados de contaminantes"
-            className="w-full self-start rounded-xl border border-[#DEE2E6] bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900 md:w-auto md:self-auto"
-          >
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#515F74] dark:text-slate-300">
-                Contaminantes estimados
-              </span>
-              <span className="font-mono text-[9px] uppercase text-[#64748B] dark:text-slate-400">
-                Promedio · µg/m³
-              </span>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { label: 'PM2.5', value: average('pm2_5') },
-                { label: 'PM10', value: average('pm10') },
-                { label: 'Ozono · O₃', value: average('ozone') }
-              ].map(({ label, value }) => (
-                <div
-                  key={label}
-                  className="flex min-w-0 flex-col gap-1 rounded-lg border border-[#E8ECF1] bg-[#F8FAFC] px-2.5 py-2 dark:border-slate-700 dark:bg-slate-800"
-                >
-                  <span className="truncate font-mono text-[9px] font-semibold uppercase tracking-wide text-[#64748B] dark:text-slate-300 sm:text-[10px]">
-                    {label}
-                  </span>
-                  <span className="flex items-baseline gap-1 whitespace-nowrap font-mono text-sm font-bold tabular-nums text-[#111827] dark:text-white sm:text-base">
-                    {value?.toFixed(1) ?? '—'}
-                    <span className="text-[9px] font-medium text-[#64748B] dark:text-slate-400">µg/m³</span>
-                  </span>
-                </div>
-              ))}
             </div>
           </div>
-        </div>
 
-        {/* Hero Score Callout */}
-        <div className="pt-6 pb-2 flex flex-col lg:flex-row lg:items-baseline justify-between gap-8">
-          <div className="flex flex-col sm:flex-row sm:items-baseline gap-6 sm:gap-8">
-            {/* Big Score */}
-            <div className="flex items-baseline gap-2 sm:gap-3 flex-wrap">
-              <span className="font-mono text-[clamp(3rem,15vw,6.5rem)] leading-none tracking-tighter text-black font-extrabold">
+          <article className="rounded-2xl border border-[#DEE2E6] bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                  {citizenMode ? 'Índice estimado' : 'Índice de calidad del aire · US AQI'}
+                </p>
+                <p className="mt-1 text-sm text-[#515F74]">
+                  Promedio de las zonas consultadas
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#DEE2E6] bg-[#F8FAFC] px-3 py-1.5 text-sm font-semibold text-[#111827] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+                {!citizenMode && colorBlindGlyphs && <span aria-hidden="true">[■]</span>}
+                {averageUsAqi === null
+                  ? airDataStatus === 'error' ? 'Sin dato' : 'Consultando'
+                  : getUsAqiCategory(averageUsAqi)}
+              </span>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-end gap-x-4 gap-y-2">
+              <span className="font-mono text-6xl font-extrabold leading-none tracking-tight text-[#111827] dark:text-white sm:text-7xl">
                 {averageUsAqi === null ? '—' : Math.round(averageUsAqi)}
               </span>
-              <div className="flex flex-col min-w-[120px]">
-                <span className="font-mono text-[10px] sm:text-xs uppercase text-[#515F74] font-bold">{citizenMode ? 'CALIDAD DEL AIRE' : 'US AQI ESTIMADO'}</span>
-                <span className="font-mono text-[9px] sm:text-[10px] text-[#515F74]">{citizenMode ? 'HOY' : 'MODELO CAMS'}</span>
+              <span className="pb-1 text-sm font-medium text-[#515F74]">
+                {citizenMode ? 'calidad del aire' : 'US AQI estimado'}
+              </span>
+            </div>
+
+            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#45464D] dark:text-slate-300">
+              {overviewMessage}
+            </p>
+          </article>
+        </div>
+
+        <div
+          role="group"
+          aria-label="Promedios estimados de contaminantes"
+          className="rounded-2xl border border-[#DEE2E6] bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-6"
+        >
+          <div className="mb-4">
+            <h3 className="font-semibold text-[#111827] dark:text-white">Contaminantes estimados</h3>
+            <p className="mt-1 text-xs text-[#64748B] dark:text-slate-400">
+              Concentración promedio · microgramos por metro cúbico (µg/m³)
+            </p>
+          </div>
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            {[
+              { label: 'PM2.5', description: 'Partículas finas', value: average('pm2_5') },
+              { label: 'PM10', description: 'Partículas', value: average('pm10') },
+              { label: 'Ozono · O₃', description: 'Gas', value: average('ozone') }
+            ].map(({ label, description, value }) => (
+              <div
+                key={label}
+                className="flex min-w-0 flex-col gap-1 rounded-xl border border-[#E8ECF1] bg-[#F8FAFC] p-3 dark:border-slate-700 dark:bg-slate-800"
+              >
+                <span className="truncate text-xs font-bold text-[#334155] dark:text-slate-200">{label}</span>
+                <span className="truncate text-[10px] text-[#64748B] dark:text-slate-400">{description}</span>
+                <span className="mt-1 font-mono text-lg font-bold tabular-nums text-[#111827] dark:text-white">
+                  {value?.toFixed(1) ?? '—'}
+                </span>
               </div>
-            </div>
-
-            {/* Assessment */}
-            <div className="space-y-1.5">
-              {!citizenMode && (
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[#EDEEEF] text-black border border-[#DEE2E6]">
-                  <span className="w-2 h-2 rounded-full bg-black"></span>
-                  {colorBlindGlyphs && <span className="font-mono text-xs font-bold">[■]</span>}
-                  <span className="font-mono text-xs uppercase font-bold tracking-wider">
-                    {averageUsAqi === null ? 'Esperando fuente' : getUsAqiCategory(averageUsAqi)}
-                  </span>
-                </div>
-              )}
-              <p className="text-sm sm:text-base text-[#45464D] max-w-xl leading-relaxed">
-                {citizenMode ? citizenHeadline : citizenHelper}
-              </p>
-
-            </div>
+            ))}
           </div>
-
-          <div className="flex flex-row flex-wrap lg:flex-col items-start lg:items-end justify-between sm:justify-start gap-2 text-[#515F74]">
-            <span className="font-mono text-[9px] sm:text-[10px] uppercase tracking-wider">
-              Norma MinAmbiente Res. 2254
-            </span>
-            <div className="flex items-center gap-2 font-mono text-[10px] sm:text-xs text-black">
-              <span className="w-2 h-2 rounded-full bg-black shrink-0"></span>
-              <span className="font-semibold">Estimación CAMS • No sensor directo</span>
-            </div>
-          </div>
+          <p className="mt-4 border-t border-[#E8ECF1] pt-3 text-xs leading-relaxed text-[#64748B] dark:border-slate-700 dark:text-slate-400">
+            Son estimaciones del modelo CAMS; no son mediciones directas ni el índice oficial IBOCA.
+          </p>
         </div>
       </section>
 
