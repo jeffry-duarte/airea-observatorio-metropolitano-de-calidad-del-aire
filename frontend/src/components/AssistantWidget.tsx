@@ -35,7 +35,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({
   const [messages, setMessages] = useState<ChatEntry[]>([
     {
       role: 'assistant',
-      content: '¡Hola! Puedo orientarte por AIREA, explicarte el mapa y las estimaciones, ayudarte a encontrar estaciones o abrir un lugar en el mapa. Dime el nombre del sitio o municipio que necesitas.'
+      content: 'Hola. ¿Qué necesitas saber sobre el aire, el mapa o una zona de Bogotá y Cundinamarca? Puedo explicarte una lectura, cómo usar el mapa o buscar un lugar.'
     }
   ]);
   const [input, setInput] = useState('');

@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+#nl-badge-frame,
+.netlify-badge,
+[data-nl-badge] {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 .airea-brand-image {
   display: block;
   max-width: 100%;
