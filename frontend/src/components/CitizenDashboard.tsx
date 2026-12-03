@@ -75,7 +75,7 @@ export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({
   const scalePosition = displayedAqi === null ? 0 : Math.min(100, Math.max(0, displayedAqi / 250 * 100));
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="airea-citizen-background min-h-screen text-slate-900 dark:text-slate-100">
       <Header
         activeTab="inicio"
         setActiveTab={() => {}}

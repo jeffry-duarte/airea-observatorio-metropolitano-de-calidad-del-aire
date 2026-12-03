@@ -1,5 +1,47 @@
 @import "tailwindcss";
 
+.airea-citizen-background,
+.airea-technical-background {
+  position: relative;
+  isolation: isolate;
+}
+
+.airea-citizen-background {
+  background:
+    radial-gradient(circle at 12% 8%, rgb(16 185 129 / 7%), transparent 22rem),
+    radial-gradient(circle at 92% 18%, rgb(14 165 233 / 7%), transparent 26rem),
+    linear-gradient(145deg, #f8fafc 0%, #f1f5f9 48%, #edf4f8 100%) !important;
+  background-attachment: fixed;
+}
+
+.airea-technical-background {
+  background:
+    linear-gradient(rgb(148 163 184 / 7%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(148 163 184 / 7%) 1px, transparent 1px),
+    radial-gradient(circle at 50% -10%, rgb(14 116 144 / 8%), transparent 34rem),
+    linear-gradient(145deg, #f8fafc 0%, #edf3f7 100%) !important;
+  background-size: 32px 32px, 32px 32px, auto, auto;
+  background-attachment: fixed;
+}
+
+.dark .airea-citizen-background {
+  background:
+    radial-gradient(circle at 12% 8%, rgb(16 185 129 / 9%), transparent 22rem),
+    radial-gradient(circle at 92% 18%, rgb(56 189 248 / 8%), transparent 26rem),
+    linear-gradient(145deg, #0b1220 0%, #101827 52%, #0d1726 100%) !important;
+  background-attachment: fixed;
+}
+
+.dark .airea-technical-background {
+  background:
+    linear-gradient(rgb(148 163 184 / 5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(148 163 184 / 5%) 1px, transparent 1px),
+    radial-gradient(circle at 50% -10%, rgb(34 211 238 / 7%), transparent 34rem),
+    linear-gradient(145deg, #090f1a 0%, #0d1726 100%) !important;
+  background-size: 32px 32px, 32px 32px, auto, auto;
+  background-attachment: fixed;
+}
+
 #nl-badge-frame,
 .netlify-badge,
 [data-nl-badge] {

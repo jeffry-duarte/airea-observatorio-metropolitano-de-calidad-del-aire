@@ -57,10 +57,10 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#FFFFFF]/95 backdrop-blur-md border-b border-[#DEE2E6] shadow-[0_1px_8px_rgba(0,0,0,0.03)]">
-      <div className="min-h-16 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-nowrap items-center justify-between gap-3 sm:gap-5">
+    <header className="sticky top-0 z-40 w-full border-b border-[#DEE2E6] bg-white/95 shadow-[0_1px_12px_rgba(15,23,42,0.06)] backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95">
+      <div className="mx-auto grid min-h-16 w-full max-w-[96rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:px-8">
         {/* Brand / Logo */}
-        <div className="flex min-w-0 items-center gap-3 sm:gap-6">
+        <div className="flex min-w-0 justify-start">
           <button
             onClick={onGoToCover}
             className="flex min-w-0 items-center gap-3 rounded p-0.5 text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
@@ -82,9 +82,11 @@ export const Header: React.FC<HeaderProps> = ({
             </span>
           </button>
 
-          {/* Desktop Navigation */}
-          {showNavigation && <nav
-            className="hidden md:flex items-center gap-2 rounded-full border border-[#DDE3EA] bg-[#F3F6F9] p-1 shadow-[inset_0_1px_1px_rgba(255,255,255,0.7)] dark:border-slate-700 dark:bg-slate-900/80"
+        </div>
+
+        {/* Desktop Navigation */}
+        {showNavigation && <nav
+            className="hidden items-center gap-1 rounded-xl border border-slate-200/80 bg-slate-50/90 p-1 shadow-sm md:flex dark:border-slate-700 dark:bg-slate-900/90"
             aria-label="Navegación principal"
           >
             <button
@@ -121,9 +123,8 @@ export const Header: React.FC<HeaderProps> = ({
               Pronóstico & salud
             </button>
           </nav>}
-        </div>
 
-        <div className="ml-auto shrink-0">
+        <div className="ml-auto justify-self-end shrink-0 lg:col-start-3">
           <button
             type="button"
             onClick={() => setIsOptionsOpen(true)}

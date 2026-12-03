@@ -739,7 +739,7 @@ export default function App() {
 
   // Observatory Main Dashboard View
   return (
-    <div className={`min-h-screen flex flex-col bg-[#F8F9FA] dark:bg-[#080D17] text-[#191C1D] dark:text-[#F1F5F9] transition-colors duration-300 ${accessibilitySettings.highContrast ? 'high-contrast' : ''}`}>
+    <div className={`airea-technical-background min-h-screen flex flex-col text-[#191C1D] dark:text-[#F1F5F9] transition-colors duration-300 ${accessibilitySettings.highContrast ? 'high-contrast' : ''}`}>
       {/* Accessible skip link for keyboard screen-reader navigation */}
       <a
         href="#main-content"
