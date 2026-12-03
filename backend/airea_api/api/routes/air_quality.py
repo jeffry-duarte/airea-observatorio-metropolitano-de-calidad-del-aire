@@ -63,6 +63,10 @@ async def get_air_quality(
             detail="La fuente de calidad del aire no está disponible.",
         ) from error
     if not upstream.is_success:
+        logger.warning(
+            "Open-Meteo respondió HTTP %s para la calidad del aire.",
+            upstream.status_code,
+        )
         raise HTTPException(
             status_code=502,
             detail="La fuente de calidad del aire no está disponible.",
@@ -107,6 +111,10 @@ async def get_air_quality_forecast(
             detail="El pronóstico de calidad del aire no está disponible.",
         ) from error
     if not upstream.is_success:
+        logger.warning(
+            "Open-Meteo respondió HTTP %s para el pronóstico de calidad del aire.",
+            upstream.status_code,
+        )
         raise HTTPException(
             status_code=502,
             detail="El pronóstico de calidad del aire no está disponible.",
