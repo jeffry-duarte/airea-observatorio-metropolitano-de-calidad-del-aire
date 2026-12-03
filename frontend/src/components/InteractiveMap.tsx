@@ -509,7 +509,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         setPlaceSearchError('No encontramos ese lugar dentro de Bogotá y Cundinamarca.');
         return;
       }
-      void selectPlace(normalizedResults[0]);
+      setPlaceResults(normalizedResults);
     } catch (error) {
       if (controller.signal.aborted) return;
       setPlaceSearchError(

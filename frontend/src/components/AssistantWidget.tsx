@@ -194,17 +194,10 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({
         : Promise.resolve(null);
       if (placeQuery && isConfigured !== true) {
         const placeSearch = await placeSearchPromise;
-        if (placeSearch?.mapPlaces.length) {
-          onLocatePlace(placeSearch.mapPlaces[0]);
-          stopLiveLocation();
-          setIsOpen(false);
-          setIsSending(false);
-          return;
-        }
         setMessages((current) => [...current, {
           role: 'assistant',
           content: placeSearch?.mapPlaces.length
-            ? 'Encontré estos lugares en Colombia. Elige uno para abrirlo en el mapa y consultar su aire estimado.'
+            ? 'Encontré estas coincidencias. Elige el lugar exacto para abrirlo en el mapa.'
             : 'No encontré coincidencias con esa búsqueda.',
           mapQuery: placeQuery,
           ...(placeSearch ?? {})
@@ -236,15 +229,12 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({
       } catch (requestError) {
         const placeSearch = await placeSearchPromise;
         if (!placeQuery || !placeSearch?.mapPlaces.length) throw requestError;
-        onLocatePlace(placeSearch.mapPlaces[0]);
-        stopLiveLocation();
-        setIsOpen(false);
         const assistantError = requestError instanceof Error
           ? requestError.message
           : 'El asistente no pudo responder en este momento.';
         setMessages((current) => [...current, {
           role: 'assistant',
-          content: 'No pude generar una respuesta ahora, pero sí encontré estos lugares. Elige uno para abrirlo en el mapa:',
+          content: 'No pude generar una respuesta ahora, pero encontré estas coincidencias. Elige el lugar exacto para abrirlo en el mapa:',
           mapQuery: placeQuery,
           ...placeSearch
         }]);
@@ -252,11 +242,6 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({
         return;
       }
       const placeSearch = await placeSearchPromise;
-      if (placeSearch?.mapPlaces.length) {
-        onLocatePlace(placeSearch.mapPlaces[0]);
-        stopLiveLocation();
-        setIsOpen(false);
-      }
       setMessages((current) => [...current, {
         role: 'assistant',
         content: answer,
