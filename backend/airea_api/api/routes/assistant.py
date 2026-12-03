@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 from typing import Literal
 
 import httpx
@@ -32,6 +33,54 @@ class ChatRequest(BaseModel):
     location: GpsLocation | None = None
 
 
+def build_local_answer(messages: list[ChatMessage]) -> str | None:
+    question = " ".join(
+        message.content.lower()
+        for message in messages
+        if message.role == "user"
+    )
+
+    aqi_match = re.search(r"(?:aqi|ica)\s*(?:es|de|=|:)?\s*(\d{1,3})", question)
+    if aqi_match:
+        aqi = int(aqi_match.group(1))
+        if aqi <= 50:
+            category = "Bueno"
+            advice = "La mayoría de personas puede mantener sus actividades habituales."
+        elif aqi <= 100:
+            category = "Aceptable"
+            advice = "La mayoría puede continuar normalmente; si el aire te molesta, baja el ritmo o busca un lugar cerrado."
+        elif aqi <= 150:
+            category = "Precaución"
+            advice = "Las personas sensibles deben reducir actividad intensa al aire libre."
+        elif aqi <= 200:
+            category = "Desfavorable"
+            advice = "Reduce el tiempo al aire libre y evita ejercicio intenso, especialmente si tienes molestias respiratorias."
+        else:
+            category = "Muy desfavorable"
+            advice = "Permanece en un lugar cerrado con aire limpio y sigue las indicaciones de las autoridades."
+        return (
+            f"AQI {aqi}: nivel {category}. {advice} "
+            "Este es un valor estimado de AIREA, no una medición oficial."
+        )
+
+    if any(term in question for term in ("cómo usar el mapa", "usar el mapa", "explica el mapa")):
+        return (
+            "Para usar el mapa: 1) elige Bogotá o Cundinamarca; "
+            "2) toca una zona o un punto; 3) consulta la lectura y el consejo mostrado. "
+            "Puedes buscar un sitio con el campo de búsqueda. Los colores son estimaciones orientativas."
+        )
+
+    if any(term in question for term in ("que significa aqi", "qué significa aqi")):
+        return (
+            "El AQI resume la calidad del aire usando una escala de 0 a 500: "
+            "0-50 Bueno, 51-100 Aceptable, 101-150 Precaución, 151-200 Desfavorable "
+            "y más de 200 Muy desfavorable. Envíame un número, por ejemplo «AQI 52», "
+            "para darte una explicación concreta."
+        )
+
+    return None
+
+
 @router.get("/status")
 def assistant_status() -> dict[str, bool | str | None]:
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -48,6 +97,10 @@ def assistant_status() -> dict[str, bool | str | None]:
 
 @router.post("/chat", dependencies=[Depends(rate_limit(12, 60))])
 async def chat(request: ChatRequest) -> dict[str, str]:
+    local_answer = build_local_answer(request.messages)
+    if local_answer:
+        return {"answer": local_answer}
+
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
     openai_key = os.getenv("OPENAI_API_KEY", "").strip()
     provider = "gemini" if gemini_key else "openai"

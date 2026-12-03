@@ -42,6 +42,22 @@ class FakeGeminiClient:
 
 
 class AssistantGeminiTests(unittest.IsolatedAsyncioTestCase):
+    def test_local_answer_explains_aqi_52(self):
+        answer = assistant.build_local_answer([
+            assistant.ChatMessage(role="user", content="¿Qué significa AQI 52?")
+        ])
+        self.assertIn("AQI 52", answer)
+        self.assertIn("Aceptable", answer)
+        self.assertIn("estimado", answer)
+
+    def test_local_answer_explains_map_usage(self):
+        answer = assistant.build_local_answer([
+            assistant.ChatMessage(role="user", content="¿Cómo usar el mapa?")
+        ])
+        self.assertIn("1)", answer)
+        self.assertIn("Bogotá", answer)
+        self.assertIn("Cundinamarca", answer)
+
     async def test_status_uses_gemini_key(self):
         with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}, clear=True):
             status = assistant.assistant_status()
