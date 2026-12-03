@@ -2,6 +2,7 @@ import React from 'react';
 import { UserPlus, LogIn, ArrowRight, MapPin, Leaf, Sun, Moon, Eye, Volume2, ShieldCheck } from 'lucide-react';
 import { UserProfile } from '../types/auth';
 import { AirDataStatus, getUsAqiCategory, LiveAirReadings } from '../data/liveAirQuality';
+import { LegalDocumentsModal, TERMS_VERSION } from './LegalDocumentsModal';
 
 interface LandingHeroGateProps {
   onEnterApp: () => void;
@@ -29,9 +30,39 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
   airDataStatus
 }) => {
   const readings = Object.values(liveReadings);
+  const [legalModalMode, setLegalModalMode] = React.useState<'accept' | 'read' | null>(null);
   const averageAqi = readings.length > 0
     ? readings.reduce((total, reading) => total + (reading.us_aqi ?? 0), 0) / readings.length
     : null;
+
+  const enterAsGuest = () => {
+    try {
+      const savedAcceptance = localStorage.getItem('airea_terms_acceptance');
+      if (savedAcceptance) {
+        const acceptance = JSON.parse(savedAcceptance) as { version?: string };
+        if (acceptance.version === TERMS_VERSION) {
+          onEnterApp();
+          return;
+        }
+      }
+    } catch (error) {
+      console.error('No se pudo verificar la aceptación guardada de los términos.', error);
+    }
+    setLegalModalMode('accept');
+  };
+
+  const acceptTermsAndEnter = () => {
+    try {
+      localStorage.setItem('airea_terms_acceptance', JSON.stringify({
+        version: TERMS_VERSION,
+        acceptedAt: new Date().toISOString()
+      }));
+    } catch (error) {
+      console.error('No se pudo guardar localmente la aceptación de los términos.', error);
+    }
+    setLegalModalMode(null);
+    onEnterApp();
+  };
 
   return (
     <div className="relative h-screen h-dvh w-full flex flex-col justify-between overflow-hidden bg-[#F0F4F8] dark:bg-[#070B12] transition-colors duration-700">
@@ -298,7 +329,7 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
           {!currentUser && (
             <button
               type="button"
-              onClick={onEnterApp}
+              onClick={enterAsGuest}
               className="mt-4 inline-flex items-center gap-1.5 text-xs font-mono text-[#546E7A] dark:text-[#90A4AE] hover:text-black dark:hover:text-white transition-colors group p-1"
             >
               <span>Explorar mapa y estaciones sin cuenta</span>
@@ -314,8 +345,23 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
           <span>Normativa MinAmbiente Res. 2254 • Guías OMS</span>
         </div>
-        <span>© {new Date().getFullYear()} AIREA BASIN IQ • Observatorio Abierto</span>
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+          <button
+            type="button"
+            onClick={() => setLegalModalMode('read')}
+            className="underline underline-offset-2 hover:text-black dark:hover:text-white"
+          >
+            Términos y privacidad
+          </button>
+          <span>© {new Date().getFullYear()} AIREA BASIN IQ • Observatorio Abierto</span>
+        </div>
       </footer>
+      <LegalDocumentsModal
+        isOpen={legalModalMode !== null}
+        acceptanceRequired={legalModalMode === 'accept'}
+        onClose={() => setLegalModalMode(null)}
+        onAcceptTerms={acceptTermsAndEnter}
+      />
     </div>
   );
 };
