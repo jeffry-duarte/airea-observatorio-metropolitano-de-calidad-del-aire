@@ -27,6 +27,8 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: OPEN_METEO_API_KEY
+        sync: false
       - key: DATABASE_URL
         sync: false
       - key: SECRET_KEY

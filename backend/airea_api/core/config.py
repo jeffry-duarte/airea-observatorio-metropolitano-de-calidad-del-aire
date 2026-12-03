@@ -65,5 +65,10 @@ SESSION_LIFETIME_SECONDS = 60 * 60 * 24
 JWT_SECRET = os.getenv("SECRET_KEY") or os.getenv("AIREA_JWT_SECRET", "")
 ALLOWED_HEALTH_PROFILES = {"general", "cyclist", "respiratory", "elderly"}
 EMAIL_PATTERN = r"^[^\s@]+@[^\s@]+\.[^\s@]+$"
-AIR_QUALITY_API = "https://air-quality-api.open-meteo.com/v1/air-quality"
+OPEN_METEO_API_KEY = os.getenv("OPEN_METEO_API_KEY", "").strip()
+AIR_QUALITY_API = (
+    "https://customer-api.open-meteo.com/v1/air-quality"
+    if OPEN_METEO_API_KEY
+    else "https://air-quality-api.open-meteo.com/v1/air-quality"
+)
 FRONTEND_DIST = PROJECT_ROOT / "frontend" / "dist"
