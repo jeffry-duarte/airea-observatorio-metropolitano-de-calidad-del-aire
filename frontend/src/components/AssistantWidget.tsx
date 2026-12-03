@@ -152,6 +152,33 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({
     try {
       const placeQuery = getMapPlaceQuery(content);
       const needsPlaceClarification = isMapPlaceRequest(content) && !placeQuery;
+      const normalizedQuestion = content.toLowerCase();
+      const aqiMatch = normalizedQuestion.match(/(?:aqi|ica)\s*(?:es|de|=|:)?\s*(\d{1,3})/);
+      let localAnswer: string | null = null;
+      if (aqiMatch) {
+        const aqi = Number(aqiMatch[1]);
+        if (aqi <= 50) {
+          localAnswer = `AQI ${aqi}: Bueno. La mayoría de las personas puede hacer actividades normales.`;
+        } else if (aqi <= 100) {
+          localAnswer = `AQI ${aqi}: Aceptable. La mayoría puede continuar normalmente; si el aire te molesta, baja el ritmo o busca un lugar cerrado.`;
+        } else if (aqi <= 150) {
+          localAnswer = `AQI ${aqi}: Precaución. Las personas sensibles deben reducir actividad intensa al aire libre.`;
+        } else if (aqi <= 200) {
+          localAnswer = `AQI ${aqi}: Desfavorable. Reduce el tiempo al aire libre y evita ejercicio intenso, especialmente si tienes molestias respiratorias.`;
+        } else {
+          localAnswer = `AQI ${aqi}: Muy desfavorable. Permanece en un lugar cerrado y sigue las indicaciones de las autoridades.`;
+        }
+        localAnswer += ' Este valor es una estimación, no una medición oficial.';
+      } else if (/(cómo usar el mapa|usar el mapa|explica el mapa)/.test(normalizedQuestion)) {
+        localAnswer = 'Para usar el mapa: 1) elige Bogotá o Cundinamarca; 2) toca una zona o un punto; 3) consulta la lectura y el consejo mostrado. También puedes buscar un sitio con el campo de búsqueda.';
+      } else if (/(qué significa (aqi|ica)|que significa (aqi|ica))/.test(normalizedQuestion)) {
+        localAnswer = 'El AQI resume la calidad del aire en una escala: 0-50 Bueno, 51-100 Aceptable, 101-150 Precaución, 151-200 Desfavorable y más de 200 Muy desfavorable. Escribe «AQI 52» para recibir una explicación concreta.';
+      }
+      if (localAnswer) {
+        setMessages((current) => [...current, { role: 'assistant', content: localAnswer }]);
+        setIsSending(false);
+        return;
+      }
       const placeSearchPromise = placeQuery
         ? searchPlaces(placeQuery, { signal: AbortSignal.timeout(10000) })
           .then((mapPlaces) => ({
