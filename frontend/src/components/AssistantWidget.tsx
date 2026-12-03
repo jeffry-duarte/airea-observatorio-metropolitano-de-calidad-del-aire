@@ -369,7 +369,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({
           <div className="space-y-2 border-t border-slate-200 p-3 dark:border-slate-700">
             {isConfigured && assistantProvider?.provider && (
               <p role="status" className="text-center text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
-                IA conectada: {assistantProvider.provider === 'gemini' ? 'Google Gemini' : 'OpenAI'}
+                IA configurada: {assistantProvider.provider === 'gemini' ? 'Google Gemini' : 'OpenAI'}
                 {assistantProvider.model ? ` · ${assistantProvider.model}` : ''}
               </p>
             )}

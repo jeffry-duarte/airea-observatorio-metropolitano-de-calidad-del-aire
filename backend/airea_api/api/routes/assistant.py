@@ -81,6 +81,19 @@ def build_local_answer(messages: list[ChatMessage]) -> str | None:
     return None
 
 
+def build_gemini_contents(messages: list[ChatMessage]) -> list[dict[str, object]]:
+    conversation = messages[-10:]
+    while conversation and conversation[0].role == "assistant":
+        conversation = conversation[1:]
+    return [
+        {
+            "role": "user" if message.role == "user" else "model",
+            "parts": [{"text": message.content}],
+        }
+        for message in conversation
+    ]
+
+
 @router.get("/status")
 def assistant_status() -> dict[str, bool | str | None]:
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -159,13 +172,7 @@ async def chat(request: ChatRequest) -> dict[str, str]:
                         "systemInstruction": {
                             "parts": [{"text": system_instruction}]
                         },
-                        "contents": [
-                            {
-                                "role": "user" if message.role == "user" else "model",
-                                "parts": [{"text": message.content}],
-                            }
-                            for message in request.messages[-10:]
-                        ],
+                        "contents": build_gemini_contents(request.messages),
                         "generationConfig": {
                             "maxOutputTokens": 220,
                             "temperature": 0.4,

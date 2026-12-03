@@ -26,6 +26,7 @@ class FakeResponse:
 class FakeGeminiClient:
     response = None
     request_params = None
+    request_json = None
 
     def __init__(self, timeout: int):
         self.timeout = timeout
@@ -36,8 +37,9 @@ class FakeGeminiClient:
     async def __aexit__(self, *_args):
         return False
 
-    async def post(self, _url: str, *, params: dict, **_kwargs):
+    async def post(self, _url: str, *, params: dict, json: dict, **_kwargs):
         type(self).request_params = params
+        type(self).request_json = json
         return self.response
 
 
@@ -103,6 +105,38 @@ class AssistantGeminiTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(result["answer"], "Respuesta de prueba")
         self.assertEqual(client.request_params["key"], "test-key")
+
+    async def test_gemini_ignores_initial_assistant_greeting(self):
+        client = FakeGeminiClient
+        client.response = FakeResponse(payload={
+            "candidates": [{
+                "content": {"parts": [{"text": "Respuesta de prueba"}]}
+            }]
+        })
+
+        with (
+            patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}, clear=True),
+            patch.object(assistant.httpx, "AsyncClient", client),
+        ):
+            await assistant.chat(
+                assistant.ChatRequest(messages=[
+                    assistant.ChatMessage(
+                        role="assistant",
+                        content="Hola, puedo ayudarte con AIREA.",
+                    ),
+                    assistant.ChatMessage(
+                        role="user",
+                        content="¿Cómo me preparo antes de salir?",
+                    ),
+                ])
+            )
+
+        contents = client.request_json["contents"]
+        self.assertEqual(contents[0]["role"], "user")
+        self.assertEqual(
+            contents[0]["parts"][0]["text"],
+            "¿Cómo me preparo antes de salir?",
+        )
 
     async def test_gemini_rate_limit_suggests_retry(self):
         client = FakeGeminiClient
