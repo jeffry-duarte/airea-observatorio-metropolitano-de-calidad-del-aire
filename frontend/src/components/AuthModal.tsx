@@ -12,11 +12,14 @@ interface AuthModalProps {
   onLogin: (user: UserProfile) => void;
   onLogout: () => Promise<void>;
   onUpdateUser: (user: UserProfile) => void;
+  passwordRecoveryToken: string | null;
+  onPasswordResetComplete: () => void;
   initialMode?: 'login' | 'register' | 'admin';
   stations: readonly Station[];
 }
 
 type AuthMode = 'login' | 'register' | 'admin';
+type AuthView = 'auth' | 'request-reset' | 'reset-password';
 type AuthFields = Record<AuthMode, { name: string; email: string; password: string }>;
 interface AuthResult {
   user: UserProfile;
@@ -64,13 +67,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onLogin,
   onLogout,
   onUpdateUser,
+  passwordRecoveryToken,
+  onPasswordResetComplete,
   initialMode = 'login',
   stations
 }) => {
   const { t, language } = useLanguage();
   const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [authView, setAuthView] = useState<AuthView>(
+    passwordRecoveryToken ? 'reset-password' : 'auth'
+  );
   const [authFields, setAuthFields] = useState<AuthFields>(EMPTY_AUTH_FIELDS);
   const { name, email, password } = authFields[mode];
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [setupToken, setSetupToken] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const [inviteEmail, setInviteEmail] = useState('');
@@ -87,6 +96,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   useEffect(() => {
     setMode(initialMode);
     setAuthFields(EMPTY_AUTH_FIELDS);
+    setAuthView(passwordRecoveryToken ? 'reset-password' : 'auth');
+    setConfirmPassword('');
     setError('');
     setNotice('');
     setSetupToken('');
@@ -104,6 +115,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const changeMode = (nextMode: AuthMode) => {
     setMode(nextMode);
+    setAuthView('auth');
+    setError('');
+    setNotice('');
+  };
+
+  const changeAuthView = (nextView: AuthView) => {
+    setAuthView(nextView);
     setError('');
     setNotice('');
   };
@@ -124,6 +142,46 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setNotice('');
     setIsSubmitting(true);
     try {
+      if (authView === 'request-reset') {
+        const response = await apiFetch('/api/auth/recover', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ email })
+        });
+        const result = await response.json() as { error?: string };
+        if (!response.ok) throw new Error(result.error || 'No se pudo enviar la solicitud.');
+        setAuthView('auth');
+        setNotice('Si el correo está registrado, recibirás instrucciones para restablecer la contraseña.');
+        return;
+      }
+
+      if (authView === 'reset-password') {
+        if (password !== confirmPassword) {
+          setError('Las contraseñas no coinciden.');
+          return;
+        }
+        if (!passwordRecoveryToken) {
+          throw new Error('El enlace para restablecer la contraseña no es válido o venció.');
+        }
+        const response = await apiFetch('/api/auth/reset-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ accessToken: passwordRecoveryToken, password })
+        });
+        const result = await response.json() as { error?: string };
+        if (!response.ok) throw new Error(result.error || 'No se pudo actualizar la contraseña.');
+        onPasswordResetComplete();
+        setMode('login');
+        setAuthView('auth');
+        setAuthFields((current) => ({
+          ...current,
+          login: { ...current.login, password: '' }
+        }));
+        setConfirmPassword('');
+        setNotice('Tu contraseña se actualizó. Ya puedes iniciar sesión.');
+        return;
+      }
+
       const result = await sendAuthRequest(mode, {
         name,
         email,
@@ -231,7 +289,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <User className="h-5 w-5 text-slate-800" />
             <div>
               <h2 id="auth-modal-title" className="font-bold text-slate-900">
-                {currentUser ? t('Tu perfil') : titles[mode]}
+              {authView !== 'auth'
+                ? t('Restablecer contraseña')
+                : currentUser ? t('Tu perfil') : titles[mode]}
               </h2>
               <p className="text-xs text-slate-700">{t('AIREA • acceso con sesión protegida')}</p>
             </div>
@@ -242,8 +302,77 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </header>
 
         <div className="overflow-y-auto p-5">
-          {currentUser ? (
+          {authView === 'request-reset' ? (
+            <form onSubmit={(event) => void submit(event)} className="space-y-4">
+              <p className="text-sm leading-relaxed text-slate-700">
+                {t('Ingresa el correo asociado a tu cuenta y te enviaremos instrucciones para restablecer la contraseña.')}
+              </p>
+              <label className="block text-sm font-semibold text-slate-900">
+                {t('Correo electrónico')}
+                <input
+                  required type="email" maxLength={254} autoComplete="email"
+                  value={email} onChange={(event) => updateAuthField('email', event.target.value)}
+                  className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900 focus:outline focus:outline-2 focus:outline-blue-700"
+                />
+              </label>
+              {error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-900">{t(error)}</p>}
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full rounded-lg bg-slate-900 px-4 py-3 font-bold text-white hover:bg-slate-700 disabled:opacity-50"
+              >
+                {isSubmitting ? t('Procesando…') : t('Enviar instrucciones')}
+              </button>
+              <button
+                type="button"
+                onClick={() => changeAuthView('auth')}
+                className="w-full rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-800 hover:bg-slate-100"
+              >
+                {t('Volver a iniciar sesión')}
+              </button>
+            </form>
+          ) : authView === 'reset-password' ? (
+            <form onSubmit={(event) => void submit(event)} className="space-y-4">
+              <p className="text-sm leading-relaxed text-slate-700">
+                {t('Elige una contraseña nueva de al menos 12 caracteres.')}
+              </p>
+              <label className="block text-sm font-semibold text-slate-900">
+                {t('Nueva contraseña')}
+                <input
+                  required type="password" minLength={12} maxLength={256}
+                  autoComplete="new-password"
+                  value={password} onChange={(event) => updateAuthField('password', event.target.value)}
+                  className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900 focus:outline focus:outline-2 focus:outline-blue-700"
+                />
+              </label>
+              <label className="block text-sm font-semibold text-slate-900">
+                {t('Confirmar contraseña nueva')}
+                <input
+                  required type="password" minLength={12} maxLength={256}
+                  autoComplete="new-password"
+                  value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)}
+                  className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900 focus:outline focus:outline-2 focus:outline-blue-700"
+                />
+              </label>
+              {error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-900">{t(error)}</p>}
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full rounded-lg bg-slate-900 px-4 py-3 font-bold text-white hover:bg-slate-700 disabled:opacity-50"
+              >
+                {isSubmitting ? t('Procesando…') : t('Guardar nueva contraseña')}
+              </button>
+              <button
+                type="button"
+                onClick={() => changeAuthView('auth')}
+                className="w-full rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-800 hover:bg-slate-100"
+              >
+                {t('Volver a iniciar sesión')}
+              </button>
+            </form>
+          ) : currentUser ? (
             <div>
+              {notice && <p role="status" className="mb-4 rounded-lg border border-sky-300 bg-sky-50 p-3 text-sm font-medium text-sky-950">{t(notice)}</p>}
               <div className="mb-5 rounded-lg bg-slate-50 p-4">
                 <p className="font-semibold text-slate-900">{currentUser.name}</p>
                 <p className="text-sm text-slate-700">{currentUser.email}</p>
@@ -403,6 +532,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </span>
                   {mode !== 'login' && <span className="mt-1 block text-xs font-normal text-slate-700">{t('Usa al menos 12 caracteres.')}</span>}
                 </label>
+                {mode === 'login' && (
+                  <button
+                    type="button"
+                    onClick={() => changeAuthView('request-reset')}
+                    className="text-sm font-semibold text-blue-800 underline underline-offset-2 hover:text-blue-950"
+                  >
+                    {t('¿Olvidaste tu contraseña?')}
+                  </button>
+                )}
 
                 {mode !== 'login' && (
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -477,6 +615,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 )}
 
                 {error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-900">{error}</p>}
+                {notice && <p role="status" className="rounded-lg border border-sky-300 bg-sky-50 p-3 text-sm font-medium text-sky-950">{t(notice)}</p>}
                 <button
                   type="submit"
                   disabled={isSubmitting}

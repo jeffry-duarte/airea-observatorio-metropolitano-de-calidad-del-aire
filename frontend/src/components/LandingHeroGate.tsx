@@ -178,7 +178,7 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
       </div>
 
       {/* Top Floating Utility Bar (Theme, Voice, Accessibility) */}
-      <header className="relative z-20 w-full max-w-6xl mx-auto px-4 sm:px-5 pt-4 sm:pt-5 flex items-center justify-between gap-3">
+      <header className="landing-utility-header relative z-20 w-full max-w-6xl mx-auto px-4 sm:px-5 pt-4 sm:pt-5 flex items-center justify-between gap-3">
         {/* Brand Micro Marker */}
         <div className="flex items-center gap-2 min-w-0">
           <span className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-emerald-400 animate-pulse shrink-0" />
@@ -229,7 +229,7 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
       {/* Main Glassmorphic Minimalist Welcome Gate (Center Card) */}
       <main className="page-transition relative z-20 w-full max-w-xl mx-auto px-4 sm:px-5 py-6 sm:py-8 my-auto flex flex-col items-center text-center">
         {/* Soft Glass Card */}
-        <div className="w-full bg-white/75 dark:bg-[#0E1624]/75 backdrop-blur-2xl rounded-2xl p-5 sm:p-10 border border-white/80 dark:border-white/10 shadow-[0_12px_40px_rgba(0,0,0,0.06)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.4)] flex flex-col items-center transition-all">
+        <div className="w-full bg-white/75 dark:bg-[#0E1624]/75 backdrop-blur-2xl rounded-2xl p-5 sm:p-10 border border-white/80 dark:border-white/10 flex flex-col items-center transition-all">
           
           {/* Subtle Clean Air Badge */}
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 dark:bg-emerald-400/15 border border-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-[10px] sm:text-xs font-mono mb-5 sm:mb-6 text-center">
@@ -247,7 +247,7 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
               loading="eager"
               decoding="async"
               fetchPriority="high"
-              className="airea-brand-image h-32 w-32 rounded-2xl shadow-lg ring-1 ring-slate-900/10 sm:h-40 sm:w-40"
+              className="airea-brand-image h-32 w-32 rounded-2xl ring-1 ring-slate-900/10 sm:h-40 sm:w-40"
             />
             <span className="font-mono text-[10px] sm:text-xs uppercase tracking-[0.18em] sm:tracking-[0.25em] text-[#546E7A] dark:text-[#90A4AE] font-semibold mt-1">
               CUNDINAMARCA BASIN IQ
@@ -281,7 +281,7 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenAuth('register')}
-                className="w-full sm:flex-1 py-3 px-5 rounded-xl bg-emerald-700 dark:bg-emerald-400 text-white dark:text-slate-950 hover:bg-emerald-800 dark:hover:bg-emerald-300 font-mono text-xs uppercase font-bold tracking-wider transition-all shadow-lg shadow-emerald-900/20 flex items-center justify-center gap-2 group focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="w-full sm:flex-1 py-3 px-5 rounded-xl bg-emerald-700 dark:bg-emerald-400 text-white dark:text-slate-950 hover:bg-emerald-800 dark:hover:bg-emerald-300 font-mono text-xs uppercase font-bold tracking-wider transition-all flex items-center justify-center gap-2 group focus-visible:ring-2 focus-visible:ring-emerald-500"
               >
                 <UserPlus className="w-4 h-4 transition-transform group-hover:scale-110" />
                 <span>{t('Registrarse')}</span>
@@ -321,7 +321,7 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
               <button
                 type="button"
                 onClick={onEnterApp}
-                className="w-full py-3.5 px-6 rounded-xl bg-black dark:bg-white text-white dark:text-black hover:bg-[#1E293B] dark:hover:bg-[#E2E8F0] font-mono text-xs uppercase font-bold tracking-wider transition-all shadow-lg flex items-center justify-center gap-2 group"
+                className="w-full py-3.5 px-6 rounded-xl bg-black dark:bg-white text-white dark:text-black hover:bg-[#1E293B] dark:hover:bg-[#E2E8F0] font-mono text-xs uppercase font-bold tracking-wider transition-all flex items-center justify-center gap-2 group"
               >
                 <span>{t('Ir al Panel de Monitoreo')}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />

@@ -387,6 +387,73 @@ class ApiSmokeTests(unittest.TestCase):
                 missing_route.json(), {"error": "Servicio no encontrado."}
             )
 
+    @patch("backend.airea_api.services.auth_service.SUPABASE_AUTH_KEY", "test-anon-key")
+    @patch("backend.airea_api.services.auth_service.SUPABASE_AUTH_URL", "https://auth.example.test")
+    @patch("backend.airea_api.services.auth_service.httpx.post")
+    def test_password_recovery_sends_generic_confirmation(self, supabase_post):
+        recovery_response = httpx.Response(
+            200,
+            json={"message": "Recovery email sent."},
+            request=httpx.Request("POST", "https://auth.example.test/auth/v1/recover"),
+        )
+        unknown_email_response = httpx.Response(
+            400,
+            json={"message": "User not found"},
+            request=httpx.Request("POST", "https://auth.example.test/auth/v1/recover"),
+        )
+        supabase_post.side_effect = [recovery_response, unknown_email_response]
+
+        with TestClient(app, base_url="https://testserver") as client:
+            for email in (" USER@example.com ", "unknown@example.com"):
+                response = client.post(
+                    "/api/auth/recover",
+                    headers={"Origin": "https://testserver"},
+                    json={"email": email},
+                )
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual(response.json(), {"ok": True})
+
+        recovery_call = supabase_post.call_args_list[0]
+        self.assertIn(
+            "redirect_to=https%3A%2F%2Ftestserver%2F",
+            recovery_call.args[0],
+        )
+        self.assertEqual(recovery_call.kwargs["json"], {"email": "user@example.com"})
+
+    @patch("backend.airea_api.services.auth_service.SUPABASE_AUTH_KEY", "test-anon-key")
+    @patch("backend.airea_api.services.auth_service.SUPABASE_AUTH_URL", "https://auth.example.test")
+    @patch("backend.airea_api.services.auth_service.httpx.put")
+    def test_password_reset_uses_supabase_recovery_token(self, supabase_put):
+        supabase_put.return_value = httpx.Response(
+            200,
+            json={"id": "test-user"},
+            request=httpx.Request("PUT", "https://auth.example.test/auth/v1/user"),
+        )
+
+        with TestClient(app, base_url="https://testserver") as client:
+            response = client.post(
+                "/api/auth/reset-password",
+                headers={"Origin": "https://testserver"},
+                json={
+                    "accessToken": "supabase-recovery-token",
+                    "password": "A-new-secure-password",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json(), {"ok": True})
+        self.assertEqual(
+            supabase_put.call_args.kwargs["headers"],
+            {
+                "apikey": "test-anon-key",
+                "Authorization": "Bearer supabase-recovery-token",
+            },
+        )
+        self.assertEqual(
+            supabase_put.call_args.kwargs["json"],
+            {"password": "A-new-secure-password"},
+        )
+
     def test_supabase_login_errors_are_generic(self):
         response = httpx.Response(
             400,
