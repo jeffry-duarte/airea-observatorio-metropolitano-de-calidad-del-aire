@@ -25,6 +25,15 @@ class LoginRequest(RequestModel):
     password: str = Field(max_length=256)
 
 
+class PasswordRecoveryRequest(RequestModel):
+    email: str = Field(min_length=1, max_length=300)
+
+
+class PasswordResetRequest(RequestModel):
+    accessToken: str = Field(min_length=1, max_length=4096)
+    password: str = Field(min_length=12, max_length=256)
+
+
 class ProfileUpdateRequest(RequestModel):
     locality: str = Field(min_length=1, max_length=200)
     favoriteStationId: str = Field(min_length=1, max_length=160)
