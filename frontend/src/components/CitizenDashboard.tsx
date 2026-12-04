@@ -1,5 +1,5 @@
 import React from 'react';
-import { HeartPulse, Info, RefreshCw, Wind } from 'lucide-react';
+import { Info, RefreshCw, Wind } from 'lucide-react';
 import { getCitizenAirLevel, getCitizenAirLevelColor } from '../data/citizenAirQuality';
 import type { AirDataStatus, AirQualityMeasurement, LiveAirReadings } from '../data/liveAirQuality';
 import type { Station } from '../data/airQualityData';
@@ -9,6 +9,7 @@ import type { AssistantMapSelection } from '../data/mapPlace';
 import type { UserProfile } from '../types/auth';
 import { Header } from './Header';
 import { AtmosphericBackdrop } from './AtmosphericBackdrop';
+import { HealthAdviceCarousel } from './HealthAdviceCarousel';
 
 interface CitizenDashboardProps {
   liveReadings: LiveAirReadings;
@@ -255,20 +256,7 @@ export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({
             </div>
           </section>
 
-          <section aria-labelledby="citizen-advice-title">
-            <div className="mb-5 flex items-center gap-3">
-              <HeartPulse className="h-7 w-7 text-slate-700 dark:text-slate-200" />
-              <h2 id="citizen-advice-title" className="text-xl font-bold text-slate-900 dark:text-slate-100">Consejos sencillos para cuidarte</h2>
-            </div>
-            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-8">
-              <p className="text-lg font-semibold leading-relaxed text-slate-900 dark:text-slate-100">{level.advice}</p>
-              <ul className="grid gap-3 text-base font-medium leading-relaxed text-slate-900 dark:text-slate-100">
-                <li className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800">Si el humo, el polvo o el olor te molestan, aléjate de la fuente y busca un lugar cerrado.</li>
-                <li className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800">Si tienes asma u otra condición respiratoria, sigue el plan de cuidado que te indicó tu profesional de salud.</li>
-                <li className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800">Si sientes dificultad para respirar o un malestar intenso, busca atención médica.</li>
-              </ul>
-            </div>
-          </section>
+          <HealthAdviceCarousel />
       </main>
     </div>
   );

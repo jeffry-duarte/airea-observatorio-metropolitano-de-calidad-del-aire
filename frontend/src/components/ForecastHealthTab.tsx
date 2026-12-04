@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowRight, Baby, CheckCircle, HeartPulse, Info, ShieldA
 import { HEALTH_GUIDELINES, Station } from '../data/airQualityData';
 import { fetchHourlyAirQualityForecast, getUsAqiCategory } from '../data/liveAirQuality';
 import type { AirDataStatus, HourlyAirQualityForecast, LiveAirReadings } from '../data/liveAirQuality';
+import { HealthAdviceCarousel } from './HealthAdviceCarousel';
 
 interface ForecastHealthTabProps {
   citizenMode: boolean;
@@ -386,6 +387,8 @@ export const ForecastHealthTab: React.FC<ForecastHealthTabProps> = ({
           <button type="button" onClick={onOpenAlerts}>Ver protocolo <ArrowRight aria-hidden="true" /></button>
         </aside>
       )}
+
+      <HealthAdviceCarousel />
 
       <section className="forecast-guidelines" aria-labelledby="health-guidelines-title">
         <div className="forecast-guidelines-heading">
