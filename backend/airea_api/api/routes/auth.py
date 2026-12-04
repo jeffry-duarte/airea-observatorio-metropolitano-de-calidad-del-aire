@@ -16,6 +16,8 @@ from backend.airea_api.core.rate_limit import rate_limit
 from backend.airea_api.schemas.auth import (
     BootstrapAdminRequest,
     LoginRequest,
+    PasswordRecoveryRequest,
+    PasswordResetRequest,
     ProfileUpdateRequest,
     RegisterRequest,
 )
@@ -34,6 +36,22 @@ login_rate_limit = Depends(
             "Se alcanzó el límite de intentos de inicio de sesión. "
             "Espera unos minutos antes de volver a intentarlo."
         ),
+    )
+)
+password_recovery_rate_limit = Depends(
+    rate_limit(
+        3,
+        60 * 60,
+        scope="password-recovery",
+        detail="Espera antes de solicitar otro correo para restablecer la contraseña.",
+    )
+)
+password_reset_rate_limit = Depends(
+    rate_limit(
+        5,
+        15 * 60,
+        scope="password-reset",
+        detail="Espera antes de volver a intentar restablecer la contraseña.",
     )
 )
 
@@ -97,6 +115,30 @@ def login(
     user, token = auth_service.login(connection, payload.email, payload.password)
     set_session_cookie(response, token)
     return {"user": user, "sessionCreated": True}
+
+
+@router.post(
+    "/recover",
+    dependencies=[password_recovery_rate_limit, Depends(verify_same_origin)],
+)
+def request_password_recovery(
+    payload: PasswordRecoveryRequest,
+    request: Request,
+) -> dict:
+    auth_service.request_password_recovery(
+        payload.email,
+        request.headers["origin"],
+    )
+    return {"ok": True}
+
+
+@router.post(
+    "/reset-password",
+    dependencies=[password_reset_rate_limit, Depends(verify_same_origin)],
+)
+def reset_password(payload: PasswordResetRequest) -> dict:
+    auth_service.reset_password(payload.accessToken, payload.password)
+    return {"ok": True}
 
 
 @router.post("/logout", dependencies=[Depends(verify_same_origin)])
