@@ -48,6 +48,9 @@ For Supabase authentication, configure `SUPABASE_URL` and `SUPABASE_ANON_KEY`
 in `backend/.env` using the project URL and public anon/publishable key from
 Supabase. Do not use the `service_role` key. The backend also needs
 `SUPABASE_DATABASE_URL` for the application profile and session tables.
+For password recovery, enable email delivery in Supabase Auth and add the
+frontend's exact origin to Supabase Auth's allowed Redirect URLs. Recovery
+links return to the same origin that requested them.
 
 Frontend:
 

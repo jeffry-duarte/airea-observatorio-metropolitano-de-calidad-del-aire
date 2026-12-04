@@ -72,6 +72,11 @@ const getStoredCitizenMode = (userId: string): boolean => (
   localStorage.getItem(getLastModeKey(userId)) !== 'technical'
 );
 
+const getPasswordRecoveryToken = (): string | null => {
+  const fragment = new URLSearchParams(window.location.hash.slice(1));
+  return fragment.get('type') === 'recovery' ? fragment.get('access_token') : null;
+};
+
 const getTabFromPath = (): AppTab => {
   const route = Object.entries(tabRoutes).find(([, path]) => path === window.location.pathname);
   return (route?.[0] as AppTab | undefined) ?? 'inicio';
@@ -288,8 +293,23 @@ export default function App() {
     return () => window.removeEventListener('popstate', saveCurrentTab);
   }, [authResolved, currentUser]);
 
-  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [passwordRecoveryToken, setPasswordRecoveryToken] = useState(getPasswordRecoveryToken);
+  const [isAuthOpen, setIsAuthOpen] = useState(() => Boolean(passwordRecoveryToken));
   const [authMode, setAuthMode] = useState<'login' | 'register' | 'admin'>('login');
+
+  useEffect(() => {
+    if (!passwordRecoveryToken) return;
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${window.location.pathname}${window.location.search}`
+    );
+  }, [passwordRecoveryToken]);
+
+  const closeAuthModal = () => {
+    setIsAuthOpen(false);
+    setPasswordRecoveryToken(null);
+  };
 
   useEffect(() => {
     localStorage.removeItem('airea_current_user');
@@ -651,11 +671,13 @@ export default function App() {
           {isAuthOpen && (
             <AuthModal
               isOpen={isAuthOpen}
-              onClose={() => setIsAuthOpen(false)}
+              onClose={closeAuthModal}
               currentUser={currentUser}
               onLogin={handleLogin}
               onLogout={handleLogout}
               onUpdateUser={handleUpdateUser}
+              passwordRecoveryToken={passwordRecoveryToken}
+              onPasswordResetComplete={() => setPasswordRecoveryToken(null)}
               initialMode={authMode}
               stations={stations}
             />
@@ -710,11 +732,13 @@ export default function App() {
           {isAuthOpen && (
             <AuthModal
               isOpen={isAuthOpen}
-              onClose={() => setIsAuthOpen(false)}
+              onClose={closeAuthModal}
               currentUser={currentUser}
               onLogin={handleLogin}
               onLogout={handleLogout}
               onUpdateUser={handleUpdateUser}
+              passwordRecoveryToken={passwordRecoveryToken}
+              onPasswordResetComplete={() => setPasswordRecoveryToken(null)}
               initialMode={authMode}
               stations={stations}
             />
@@ -883,11 +907,13 @@ export default function App() {
         {isAuthOpen && (
           <AuthModal
             isOpen={isAuthOpen}
-            onClose={() => setIsAuthOpen(false)}
+            onClose={closeAuthModal}
             currentUser={currentUser}
             onLogin={handleLogin}
             onLogout={handleLogout}
             onUpdateUser={handleUpdateUser}
+            passwordRecoveryToken={passwordRecoveryToken}
+            onPasswordResetComplete={() => setPasswordRecoveryToken(null)}
             initialMode={authMode}
             stations={stations}
           />

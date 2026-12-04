@@ -396,6 +396,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const [isSearchingPlace, setIsSearchingPlace] = useState(false);
   const [placeResults, setPlaceResults] = useState<MapPlace[]>([]);
   const [selectedPlace, setSelectedPlace] = useState<MapPlace | null>(null);
+  const [lastSearchedPlace, setLastSearchedPlace] = useState<MapPlace | null>(null);
   const [selectedPlaceForecast, setSelectedPlaceForecast] = useState<HourlyAirQualityForecast[]>([]);
   const [isLoadingPlaceReading, setIsLoadingPlaceReading] = useState(false);
   const [placeReadingError, setPlaceReadingError] = useState('');
@@ -545,6 +546,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     setPlaceResults([]);
     setPlaceSearchError('');
     setSelectedPlace(place);
+    setLastSearchedPlace(place);
     setSelectedPlaceForecast([]);
     setPlaceReadingError('');
     setIsLoadingPlaceReading(true);
@@ -602,6 +604,15 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         setIsLoadingPlaceReading(false);
       }
     }
+  };
+
+  const handleLocationButtonClick = () => {
+    if (!lastSearchedPlace || !mapRef.current) {
+      onRequestUserLocation();
+      return;
+    }
+
+    void selectPlace(lastSearchedPlace);
   };
 
   useEffect(() => {
@@ -1344,14 +1355,14 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         {canUseUserLocation && (
           <button
             type="button"
-            onClick={onRequestUserLocation}
+            onClick={handleLocationButtonClick}
             disabled={isRequestingUserLocation}
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-blue-700 bg-blue-50 px-4 text-sm font-semibold text-blue-950 hover:bg-blue-100 disabled:cursor-wait disabled:opacity-60 dark:border-blue-400 dark:bg-blue-950 dark:text-blue-100 dark:hover:bg-blue-900"
           >
             {isRequestingUserLocation
               ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
               : <LocateFixed className="h-4 w-4" aria-hidden="true" />}
-            <span>{t(userLocation ? 'Actualizar mi ubicación' : 'Ubicarme con GPS')}</span>
+            <span>{t(lastSearchedPlace ? 'Volver al último lugar buscado' : userLocation ? 'Actualizar mi ubicación' : 'Ubicarme con GPS')}</span>
           </button>
         )}
         <p className="sr-only" aria-live="polite">
