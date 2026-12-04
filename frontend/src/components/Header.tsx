@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX, Eye, Bell, RefreshCw, Sun, Moon, User, Shield, Menu, X, LogIn, LogOut } from 'lucide-react';
 import { UserProfile } from '../types/auth';
 
@@ -39,15 +39,66 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isOptionsOpen, setIsOptionsOpen] = useState(false);
+  const [isOptionsClosing, setIsOptionsClosing] = useState(false);
+  const optionsDrawerRef = useRef<HTMLElement | null>(null);
+  const optionsButtonRef = useRef<HTMLButtonElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const isClosingRef = useRef(false);
+
+  const closeOptions = useCallback(() => {
+    if (isClosingRef.current) return;
+
+    isClosingRef.current = true;
+    setIsOptionsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      setIsOptionsOpen(false);
+      setIsOptionsClosing(false);
+      isClosingRef.current = false;
+      closeTimerRef.current = null;
+    }, 240);
+  }, []);
+
+  const openOptions = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+
+    isClosingRef.current = false;
+    setIsOptionsClosing(false);
+    setIsOptionsOpen(true);
+  }, []);
 
   useEffect(() => {
     if (!isOptionsOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsOptionsOpen(false);
+
+    const closeOnOutside = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (optionsDrawerRef.current?.contains(target)) return;
+      if (optionsButtonRef.current?.contains(target)) return;
+      closeOptions();
     };
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeOptions();
+    };
+
+    document.addEventListener('pointerdown', closeOnOutside, true);
+    document.addEventListener('click', closeOnOutside, true);
     window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [isOptionsOpen]);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutside, true);
+      document.removeEventListener('click', closeOnOutside, true);
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [closeOptions, isOptionsOpen]);
+
+  useEffect(() => () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+    }
+  }, []);
 
   const handleSimulateSync = () => {
     setIsRefreshing(true);
@@ -127,7 +178,8 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="ml-auto justify-self-end shrink-0 lg:col-start-3">
           <button
             type="button"
-            onClick={() => setIsOptionsOpen(true)}
+            ref={optionsButtonRef}
+            onClick={openOptions}
             aria-label="Abrir menú de opciones"
             aria-expanded={isOptionsOpen}
             aria-controls="header-options-drawer"
@@ -141,22 +193,23 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="airea-overlay-enter fixed inset-0 z-[60]">
           <button
             type="button"
-            className="header-options-backdrop absolute inset-0 h-full w-full cursor-default bg-slate-950/45"
+            className={`header-options-backdrop absolute inset-0 h-full w-full cursor-default bg-slate-950/45${isOptionsClosing ? ' airea-backdrop-exit' : ''}`}
             aria-label="Cerrar menú de opciones"
-            onClick={() => setIsOptionsOpen(false)}
+            onClick={closeOptions}
           />
           <aside
+            ref={optionsDrawerRef}
             id="header-options-drawer"
             role="dialog"
             aria-modal="true"
             aria-labelledby="header-options-title"
-            className="header-options-panel absolute right-0 top-0 flex h-[100dvh] w-[min(88vw,24rem)] flex-col border-l border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className={`header-options-panel absolute right-0 top-0 flex h-[100dvh] w-[min(88vw,24rem)] flex-col border-l border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100${isOptionsClosing ? ' airea-drawer-exit' : ''}`}
           >
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-700">
               <h2 id="header-options-title" className="text-base font-bold">Opciones</h2>
               <button
                 type="button"
-                onClick={() => setIsOptionsOpen(false)}
+                onClick={closeOptions}
                 aria-label="Cerrar menú de opciones"
                 className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-800 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-slate-200"
               >
@@ -175,7 +228,7 @@ export const Header: React.FC<HeaderProps> = ({
                     type="button"
                     onClick={() => {
                       setActiveTab(tab);
-                      setIsOptionsOpen(false);
+                      closeOptions();
                     }}
                     aria-current={activeTab === tab ? 'page' : undefined}
                     className={`block w-full rounded-lg px-3 py-3 text-left text-sm font-semibold ${
@@ -225,7 +278,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    setIsOptionsOpen(false);
+                    closeOptions();
                     onOpenAccessibility();
                   }}
                   className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-slate-300 px-3 py-2 text-left text-sm font-semibold hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-800 dark:border-slate-600 dark:hover:bg-slate-800 dark:focus-visible:ring-slate-200"
@@ -236,7 +289,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    setIsOptionsOpen(false);
+                    closeOptions();
                     onOpenAlerts();
                   }}
                   className="flex min-h-11 w-full items-center gap-3 rounded-lg bg-slate-900 px-3 py-2 text-left text-sm font-semibold text-white hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
@@ -247,7 +300,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    setIsOptionsOpen(false);
+                    closeOptions();
                     onOpenAuth();
                   }}
                   className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-slate-300 px-3 py-2 text-left text-sm font-semibold hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-800 dark:border-slate-600 dark:hover:bg-slate-800 dark:focus-visible:ring-slate-200"
@@ -265,7 +318,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setIsOptionsOpen(false);
+                      closeOptions();
                       onOpenAdmin();
                     }}
                     className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-cyan-700 bg-cyan-800 px-3 py-2 text-left text-sm font-semibold text-white hover:bg-cyan-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"

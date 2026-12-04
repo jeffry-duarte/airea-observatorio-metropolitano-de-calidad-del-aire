@@ -1496,6 +1496,16 @@ html.dark nav,
   to { transform: translate3d(0, 0, 0); }
 }
 
+@keyframes airea-drawer-exit {
+  from { transform: translate3d(0, 0, 0); opacity: 1; }
+  to { transform: translate3d(1rem, 0, 0); opacity: 0; }
+}
+
+@keyframes airea-backdrop-exit {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
 @keyframes airea-indicator-enter {
   from { transform: scaleX(0.35); opacity: 0.5; }
   to { transform: scaleX(1); opacity: 1; }
@@ -1515,6 +1525,14 @@ html.dark nav,
 
 .header-options-panel {
   animation: airea-drawer-enter 220ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+
+.header-options-panel.airea-drawer-exit {
+  animation: airea-drawer-exit 240ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.header-options-backdrop.airea-backdrop-exit {
+  animation: airea-backdrop-exit 240ms ease-in both;
 }
 
 .mobile-nav-indicator {
@@ -1549,6 +1567,7 @@ button:not(:disabled):not(.leaflet-container button):active {
   .airea-overlay-enter,
   .airea-panel-enter,
   .header-options-panel,
+  .header-options-backdrop.airea-backdrop-exit,
   .mobile-nav-indicator {
     animation: none !important;
   }
@@ -1568,6 +1587,7 @@ button:not(:disabled):not(.leaflet-container button):active {
 .reduce-motion .airea-overlay-enter,
 .reduce-motion .airea-panel-enter,
 .reduce-motion .header-options-panel,
+.reduce-motion .header-options-backdrop.airea-backdrop-exit,
 .reduce-motion .mobile-nav-indicator {
   animation: none !important;
 }
