@@ -2,6 +2,7 @@ import re
 import time
 from collections.abc import Mapping
 from typing import Any
+from urllib.parse import urlencode
 
 import httpx
 from sqlalchemy.engine import Connection, Transaction
@@ -78,6 +79,7 @@ def _supabase_auth_request(
     payload: dict[str, Any],
     *,
     is_login: bool = False,
+    allow_unknown_email: bool = False,
 ) -> dict[str, Any]:
     if not SUPABASE_AUTH_URL or not SUPABASE_AUTH_KEY:
         raise ServiceError(
@@ -118,6 +120,11 @@ def _supabase_auth_request(
             if "banned" in provider_error:
                 raise ServiceError(403, "La cuenta está bloqueada.")
             raise ServiceError(401, "Correo o contraseña incorrectos.")
+        if allow_unknown_email and (
+            "user not found" in provider_error
+            or "email not found" in provider_error
+        ):
+            return {}
         if "already registered" in provider_error or "already exists" in provider_error:
             raise ServiceError(409, "Ya existe una cuenta con ese correo.")
         raise ServiceError(
@@ -146,6 +153,60 @@ def _supabase_auth_request(
     if not isinstance(body, Mapping):
         raise ServiceError(503, "Supabase Auth devolvió una respuesta no válida.")
     return dict(body)
+
+
+def request_password_recovery(email: str, redirect_origin: str) -> None:
+    normalized_email = email.strip().lower()
+    if not re.fullmatch(EMAIL_PATTERN, normalized_email) or len(normalized_email) > 254:
+        raise ServiceError(400, "Ingresa un correo electrónico válido.")
+    redirect_to = f"{redirect_origin.rstrip('/')}/"
+    endpoint = f"recover?{urlencode({'redirect_to': redirect_to})}"
+    _supabase_auth_request(
+        endpoint,
+        {"email": normalized_email},
+        allow_unknown_email=True,
+    )
+
+
+def reset_password(access_token: str, password: str) -> None:
+    if not access_token.strip() or len(access_token) > 4096:
+        raise ServiceError(400, "El enlace para restablecer la contraseña no es válido.")
+    if not 12 <= len(password) <= 256:
+        raise ServiceError(400, "La contraseña debe tener entre 12 y 256 caracteres.")
+    if not SUPABASE_AUTH_URL or not SUPABASE_AUTH_KEY:
+        raise ServiceError(
+            503,
+            "Falta configurar SUPABASE_URL y la clave pública de Supabase Auth en el backend.",
+        )
+
+    try:
+        response = httpx.put(
+            f"{SUPABASE_AUTH_URL}/auth/v1/user",
+            json={"password": password},
+            headers={
+                "apikey": SUPABASE_AUTH_KEY,
+                "Authorization": f"Bearer {access_token}",
+            },
+            timeout=10,
+        )
+    except httpx.TimeoutException as error:
+        raise ServiceError(503, "Supabase Auth no respondió a tiempo.") from error
+    except httpx.RequestError as error:
+        raise ServiceError(503, "No se pudo conectar con Supabase Auth.") from error
+
+    if response.status_code in {401, 403}:
+        raise ServiceError(400, "El enlace para restablecer la contraseña no es válido o venció.")
+    if response.status_code in {400, 422}:
+        raise ServiceError(400, "La contraseña no cumple los requisitos de Supabase Auth.")
+    if response.status_code == 429:
+        raise ServiceError(
+            429,
+            "Supabase Auth recibió demasiadas solicitudes. Espera antes de volver a intentarlo.",
+        )
+    if response.status_code >= 500:
+        raise ServiceError(503, "Supabase Auth no está disponible temporalmente.")
+    if not response.is_success:
+        raise ServiceError(503, "Supabase Auth devolvió una respuesta inesperada.")
 
 
 def _auth_identity(

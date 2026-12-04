@@ -547,6 +547,10 @@ html.dark header,
   border-color: #1E293B !important;
 }
 
+.dark .landing-utility-header {
+  background-color: transparent !important;
+}
+
 html.dark .bg-\[\#F8F9FA\],
 .dark .bg-\[\#F8F9FA\],
 html.dark .bg-\[\#F1F5F9\],
