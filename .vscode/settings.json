@@ -1,0 +1,7 @@
+{
+  "github.copilot.chat.commitMessageGeneration.instructions": [
+    {
+      "text": "Nunca agregues líneas de Co-authored-by ni menciones a Copilot o asistentes de IA en el mensaje del commit."
+    }
+  ]
+}
