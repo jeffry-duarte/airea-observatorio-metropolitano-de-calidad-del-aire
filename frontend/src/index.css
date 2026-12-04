@@ -1506,18 +1506,29 @@ html.dark nav,
   to { opacity: 0; }
 }
 
-@keyframes airea-health-advice-flip {
+@keyframes airea-health-advice-exit {
+  from {
+    opacity: 1;
+    transform: perspective(1100px) rotateX(0) translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: perspective(1100px) rotateX(52deg) translateY(-0.4rem) scale(0.985);
+  }
+}
+
+@keyframes airea-health-advice-enter {
   0% {
     opacity: 0;
-    transform: perspective(900px) rotateX(-80deg);
+    transform: perspective(1100px) rotateX(-52deg) translateY(0.4rem) scale(0.985);
   }
-  65% {
+  72% {
     opacity: 1;
-    transform: perspective(900px) rotateX(10deg);
+    transform: perspective(1100px) rotateX(4deg) translateY(-0.03rem) scale(1.002);
   }
   100% {
     opacity: 1;
-    transform: perspective(900px) rotateX(0);
+    transform: perspective(1100px) rotateX(0) translateY(0) scale(1);
   }
 }
 
@@ -1550,10 +1561,19 @@ html.dark nav,
   animation: airea-backdrop-exit 240ms ease-in both;
 }
 
-.airea-health-advice-flip {
-  animation: airea-health-advice-flip 620ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
+.airea-health-advice-card {
   backface-visibility: hidden;
+  transform-style: preserve-3d;
   transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.airea-health-advice-exit {
+  animation: airea-health-advice-exit 200ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.airea-health-advice-enter {
+  animation: airea-health-advice-enter 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .mobile-nav-indicator {
@@ -1589,7 +1609,8 @@ button:not(:disabled):not(.leaflet-container button):active {
   .airea-panel-enter,
   .header-options-panel,
   .header-options-backdrop.airea-backdrop-exit,
-  .airea-health-advice-flip,
+  .airea-health-advice-exit,
+  .airea-health-advice-enter,
   .mobile-nav-indicator {
     animation: none !important;
   }

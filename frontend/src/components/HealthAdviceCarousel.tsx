@@ -49,23 +49,36 @@ const createAdviceRotation = (
 
 export const HealthAdviceCarousel: React.FC = () => {
   const [rotation, setRotation] = useState(() => createAdviceRotation());
+  const [animationPhase, setAnimationPhase] = useState<'enter' | 'idle' | 'exit'>('enter');
 
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      setRotation((current) => {
-        const nextIndex = current.index + 1;
-        if (nextIndex < current.advice.length) {
-          return { ...current, index: nextIndex };
-        }
+    let transitionTimer: number | null = null;
 
-        return createAdviceRotation(
-          current.advice[current.index],
-          current.cycle + 1
-        );
-      });
+    const interval = window.setInterval(() => {
+      setAnimationPhase('exit');
+      transitionTimer = window.setTimeout(() => {
+        setRotation((current) => {
+          const nextIndex = current.index + 1;
+          if (nextIndex < current.advice.length) {
+            return { ...current, index: nextIndex };
+          }
+
+          return createAdviceRotation(
+            current.advice[current.index],
+            current.cycle + 1
+          );
+        });
+        setAnimationPhase('enter');
+        transitionTimer = window.setTimeout(() => setAnimationPhase('idle'), 560);
+      }, 200);
     }, 6000);
 
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearInterval(interval);
+      if (transitionTimer !== null) {
+        window.clearTimeout(transitionTimer);
+      }
+    };
   }, []);
 
   return (
@@ -76,10 +89,12 @@ export const HealthAdviceCarousel: React.FC = () => {
           Consejos sencillos para cuidarte
         </h2>
       </div>
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-8">
+      <div
+        key={`${rotation.cycle}-${rotation.index}`}
+        className={`airea-health-advice-card flex min-h-36 items-center rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-8${animationPhase === 'exit' ? ' airea-health-advice-exit' : animationPhase === 'enter' ? ' airea-health-advice-enter' : ''}`}
+      >
         <p
-          key={`${rotation.cycle}-${rotation.index}`}
-          className="airea-health-advice-flip text-lg font-semibold leading-relaxed text-slate-900 dark:text-slate-100"
+          className="text-lg font-semibold leading-relaxed text-slate-900 dark:text-slate-100"
           aria-live="polite"
           aria-atomic="true"
         >
