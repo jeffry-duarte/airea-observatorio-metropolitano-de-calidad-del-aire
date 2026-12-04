@@ -4,6 +4,7 @@ import { HEALTH_GUIDELINES, Station } from '../data/airQualityData';
 import { fetchHourlyAirQualityForecast, getUsAqiCategory } from '../data/liveAirQuality';
 import type { AirDataStatus, HourlyAirQualityForecast, LiveAirReadings } from '../data/liveAirQuality';
 import { HealthAdviceCarousel } from './HealthAdviceCarousel';
+import { useLanguage } from '../i18n';
 
 interface ForecastHealthTabProps {
   citizenMode: boolean;
@@ -31,9 +32,15 @@ const getAqiLevel = (value: number): string => {
   return 'hazardous';
 };
 
-const formatShortTime = (value: string, range: ForecastRange): string => {
+const formatShortTime = (value: string, range: ForecastRange, language: 'es' | 'en'): string => {
   const [date = '', time = ''] = value.split('T');
-  return range === '5d' ? date.slice(5) : time.slice(0, 5);
+  if (range !== '5d') return time.slice(0, 5);
+  const parsedDate = new Date(`${date}T12:00:00`);
+  return new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'es-CO', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC'
+  }).format(parsedDate);
 };
 
 const toChartPath = (points: Array<{ x: number; y: number }>): string =>
@@ -43,6 +50,7 @@ const ForecastChart: React.FC<{
   hours: ForecastHour[];
   range: ForecastRange;
 }> = ({ hours, range }) => {
+  const { t, language } = useLanguage();
   const metricPoints = hours
     .map((hour, index) => ({
       hour,
@@ -56,7 +64,7 @@ const ForecastChart: React.FC<{
   if (!metricPoints.length) {
     return (
       <div className="forecast-empty" role="status">
-        El pronóstico está disponible, pero no llegaron valores horarios de PM2.5.
+        {t('El pronóstico está disponible, pero no llegaron valores horarios de PM2.5.')}
       </div>
     );
   }
@@ -94,15 +102,15 @@ const ForecastChart: React.FC<{
     <figure className="forecast-chart" aria-labelledby="forecast-chart-title">
       <div className="forecast-chart-summary">
         <div>
-          <span className="forecast-summary-label">Promedio estimado primeras 24 h</span>
+          <span className="forecast-summary-label">{t('Promedio estimado primeras 24 h')}</span>
           <strong>{averageFirstDay.toFixed(1)} <small>µg/m³</small></strong>
         </div>
         <div>
-          <span className="forecast-summary-label">Máximo del periodo</span>
+          <span className="forecast-summary-label">{t('Máximo del periodo')}</span>
           <strong>{Math.max(...metricPoints.map((point) => point.value)).toFixed(1)} <small>µg/m³</small></strong>
         </div>
         <div>
-          <span className="forecast-summary-label">Horas con dato</span>
+          <span className="forecast-summary-label">{t('Horas con dato')}</span>
           <strong>{metricPoints.length} <small>h</small></strong>
         </div>
       </div>
@@ -114,9 +122,9 @@ const ForecastChart: React.FC<{
           role="img"
           aria-labelledby="forecast-svg-title forecast-svg-description"
         >
-          <title id="forecast-svg-title">Pronóstico horario de PM2.5</title>
+          <title id="forecast-svg-title">{t('Pronóstico horario de PM2.5')}</title>
           <desc id="forecast-svg-description">
-            Concentración de PM2.5 estimada por hora con {metricPoints.length} valores disponibles. El promedio previsto en las primeras 24 horas es {averageFirstDay.toFixed(1)} microgramos por metro cúbico.
+            {t('Concentración de PM2.5 estimada por hora con')} {metricPoints.length} {t('valores disponibles. El promedio previsto en las primeras 24 horas es')} {averageFirstDay.toFixed(1)} {t('microgramos por metro cúbico.')}
           </desc>
           {yTicks.map((tick) => (
             <g key={tick}>
@@ -159,14 +167,14 @@ const ForecastChart: React.FC<{
                 textAnchor={anchor}
                 className="forecast-axis-label"
               >
-                {formatShortTime(hour.time, range)}
+                {formatShortTime(hour.time, range, language)}
               </text>
             );
           })}
         </svg>
       </div>
       <figcaption className="forecast-chart-note">
-        Serie horaria estimada; la guía OMS de 15 µg/m³ corresponde a una media de 24 horas y se compara con el promedio mostrado, no con cada hora aislada.
+        {t('Serie horaria estimada; la guía OMS de 15 µg/m³ corresponde a una media de 24 horas y se compara con el promedio mostrado, no con cada hora aislada.')}
       </figcaption>
     </figure>
   );
@@ -182,6 +190,7 @@ export const ForecastHealthTab: React.FC<ForecastHealthTabProps> = ({
   onRefreshAir,
   stations
 }) => {
+  const { t } = useLanguage();
   const [range, setRange] = useState<ForecastRange>('48h');
   const [forecast, setForecast] = useState<ForecastHour[]>([]);
   const [forecastStatus, setForecastStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -232,11 +241,11 @@ export const ForecastHealthTab: React.FC<ForecastHealthTabProps> = ({
     <div className="forecast-health-page">
       <header className="forecast-page-header">
         <div>
-          <span className="forecast-eyebrow">BOGOTÁ Y CUNDINAMARCA · DATOS MODELADOS</span>
-          <h1>Pronóstico y salud</h1>
+          <span className="forecast-eyebrow">{t('BOGOTÁ Y CUNDINAMARCA · DATOS MODELADOS')}</span>
+          <h1>{t('Pronóstico y salud')}</h1>
           <p>
-            Consulta la tendencia prevista de PM2.5 y las estimaciones actuales de AQI por estación.
-            Son datos de modelos atmosféricos, no mediciones directas de la red RMCAB.
+            {t('Consulta la tendencia prevista de PM2.5 y las estimaciones actuales de AQI por estación.')}
+            {' '}{t('Son datos de modelos atmosféricos, no mediciones directas de la red RMCAB.')}
           </p>
         </div>
         <div className="forecast-source-badge">
@@ -250,15 +259,15 @@ export const ForecastHealthTab: React.FC<ForecastHealthTabProps> = ({
           <div className="forecast-panel-title">
             <span className="forecast-icon forecast-icon-blue"><TrendingUp aria-hidden="true" /></span>
             <div>
-              <h2 id="forecast-chart-title">Pronóstico horario de PM2.5</h2>
-              <p>Para {selectedStation.name} · hora local de Bogotá</p>
+              <h2 id="forecast-chart-title">{t('Pronóstico horario de PM2.5')}</h2>
+              <p>{t('Para')} {selectedStation.name} · {t('hora local de Bogotá')}</p>
             </div>
           </div>
-          <div className="forecast-range-control" role="group" aria-label="Periodo del pronóstico">
+          <div className="forecast-range-control" role="group" aria-label={t('Periodo del pronóstico')}>
             {([
-              ['24h', '24 horas'],
-              ['48h', '48 horas'],
-              ['5d', '5 días']
+              ['24h', t('24 horas')],
+              ['48h', t('48 horas')],
+              ['5d', t('5 días')]
             ] as const).map(([value, label]) => (
               <button
                 key={value}
@@ -274,21 +283,21 @@ export const ForecastHealthTab: React.FC<ForecastHealthTabProps> = ({
         </div>
 
         {forecastStatus === 'loading' && (
-          <div className="forecast-empty" role="status">Cargando pronóstico horario…</div>
+          <div className="forecast-empty" role="status">{t('Cargando pronóstico horario…')}</div>
         )}
         {forecastStatus === 'error' && (
           <div className="forecast-error" role="alert">
             <AlertTriangle aria-hidden="true" />
-            <span>No se pudo obtener el pronóstico. Comprueba tu conexión e inténtalo de nuevo.</span>
-            <button type="button" onClick={() => setForecastRetry((retry) => retry + 1)}>Reintentar</button>
+            <span>{t('No se pudo obtener el pronóstico. Comprueba tu conexión e inténtalo de nuevo.')}</span>
+            <button type="button" onClick={() => setForecastRetry((retry) => retry + 1)}>{t('Reintentar')}</button>
           </div>
         )}
         {forecastStatus === 'ready' && (
           <ForecastChart hours={visibleHours} range={range} />
         )}
         <div className="forecast-panel-footer">
-          <span>Fuente: <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noreferrer">Open-Meteo Air Quality · CAMS</a></span>
-          <span>El pronóstico puede cambiar con nuevas ejecuciones del modelo.</span>
+          <span>{t('Fuente:')} <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noreferrer">Open-Meteo Air Quality · CAMS</a></span>
+          <span>{t('El pronóstico puede cambiar con nuevas ejecuciones del modelo.')}</span>
         </div>
       </section>
 
@@ -297,18 +306,18 @@ export const ForecastHealthTab: React.FC<ForecastHealthTabProps> = ({
           <div className="forecast-panel-title">
             <span className="forecast-icon forecast-icon-amber"><HeartPulse aria-hidden="true" /></span>
             <div>
-              <h2 id="health-chart-title">Calidad del aire y orientación de salud</h2>
-              <p>Estimación actual del AQI por estación · escala US AQI</p>
+              <h2 id="health-chart-title">{t('Calidad del aire y orientación de salud')}</h2>
+              <p>{t('Estimación actual del AQI por estación · escala US AQI')}</p>
             </div>
           </div>
           <button type="button" className="forecast-refresh-button" onClick={onRefreshAir}>
-            Actualizar datos
+            {t('Actualizar datos')}
           </button>
         </div>
 
         {healthReadings.length ? (
           <>
-            <div className="health-chart" role="list" aria-label="Estimaciones actuales de AQI por estación">
+            <div className="health-chart" role="list" aria-label={t('Estimaciones actuales de AQI por estación')}>
               {healthReadings.map(({ station, aqi }) => {
                 const level = getAqiLevel(aqi);
                 const width = Math.max(2, Math.min(100, (aqi / 300) * 100));
@@ -327,7 +336,7 @@ export const ForecastHealthTab: React.FC<ForecastHealthTabProps> = ({
                       <div
                         className="health-bar-track"
                         role="img"
-                        aria-label={`${station.name}: AQI ${Math.round(aqi)}, ${getUsAqiCategory(aqi)}`}
+                        aria-label={`${station.name}: AQI ${Math.round(aqi)}, ${t(getUsAqiCategory(aqi))}`}
                       >
                         <div className="health-bar" style={{ width: `${width}%` }} />
                       </div>
@@ -336,7 +345,7 @@ export const ForecastHealthTab: React.FC<ForecastHealthTabProps> = ({
                       {Math.round(aqi)}
                       {colorBlindGlyphs && <span aria-hidden="true"> {aqi > 100 ? '▲' : aqi > 50 ? '◆' : '●'}</span>}
                     </strong>
-                    <span className="health-category">{getUsAqiCategory(aqi)}</span>
+                    <span className="health-category">{t(getUsAqiCategory(aqi))}</span>
                   </div>
                 );
               })}
@@ -353,8 +362,8 @@ export const ForecastHealthTab: React.FC<ForecastHealthTabProps> = ({
               <Info aria-hidden="true" />
               {highestReading ? (
                 <span>
-                  Mayor estimación: <strong>{highestReading.station.name}, AQI {Math.round(highestReading.aqi)} ({getUsAqiCategory(highestReading.aqi)}).</strong>
-                  {' '}La categoría describe la calidad del aire; no es un diagnóstico médico.
+                  {t('Mayor estimación:')} <strong>{highestReading.station.name}, AQI {Math.round(highestReading.aqi)} ({t(getUsAqiCategory(highestReading.aqi))}).</strong>
+                  {' '}{t('La categoría describe la calidad del aire; no es un diagnóstico médico.')}
                 </span>
               ) : null}
             </div>
@@ -363,28 +372,27 @@ export const ForecastHealthTab: React.FC<ForecastHealthTabProps> = ({
           <div className="forecast-empty" role="status">
             <span>{healthStatusCopy}</span>
             {airDataStatus === 'error' && (
-              <button type="button" onClick={onRefreshAir}>Reintentar</button>
+              <button type="button" onClick={onRefreshAir}>{t('Reintentar')}</button>
             )}
           </div>
         )}
         <div className="forecast-panel-footer">
-          <span>Fuente: estimaciones horarias Open-Meteo · actualización automática</span>
-          <span>El AQI es un indicador ambiental, no una valoración clínica.</span>
+          <span>{t('Fuente: estimaciones horarias Open-Meteo · actualización automática')}</span>
+          <span>{t('El AQI es un indicador ambiental, no una valoración clínica.')}</span>
         </div>
       </section>
 
       {highestReading && highestReading.aqi > 100 && (
-        <aside className="health-alert" aria-label="Orientación de salud por calidad del aire">
+        <aside className="health-alert" aria-label={t('Orientación de salud por calidad del aire')}>
           <span className="forecast-icon forecast-icon-red"><ShieldAlert aria-hidden="true" /></span>
           <div>
-            <strong>Atención a grupos sensibles</strong>
+            <strong>{t('Atención a grupos sensibles')}</strong>
             <p>
-              La estación con mayor AQI está en categoría {getUsAqiCategory(highestReading.aqi)}.
-              Niños, personas mayores y personas con afecciones respiratorias o cardiacas pueden reducir
-              la actividad física intensa al aire libre y consultar las recomendaciones de su autoridad de salud.
+              {t('La estación con mayor AQI está en categoría')} {t(getUsAqiCategory(highestReading.aqi))}.
+              {' '}{t('Niños, personas mayores y personas con afecciones respiratorias o cardiacas pueden reducir la actividad física intensa al aire libre y consultar las recomendaciones de su autoridad de salud.')}
             </p>
           </div>
-          <button type="button" onClick={onOpenAlerts}>Ver protocolo <ArrowRight aria-hidden="true" /></button>
+          <button type="button" onClick={onOpenAlerts}>{t('Ver protocolo')} <ArrowRight aria-hidden="true" /></button>
         </aside>
       )}
 
@@ -392,8 +400,8 @@ export const ForecastHealthTab: React.FC<ForecastHealthTabProps> = ({
 
       <section className="forecast-guidelines" aria-labelledby="health-guidelines-title">
         <div className="forecast-guidelines-heading">
-          <span className="forecast-eyebrow">ORIENTACIÓN GENERAL · NO SUSTITUYE CONSEJO MÉDICO</span>
-          <h2 id="health-guidelines-title">Recomendaciones para grupos sensibles</h2>
+          <span className="forecast-eyebrow">{t('ORIENTACIÓN GENERAL · NO SUSTITUYE CONSEJO MÉDICO')}</span>
+          <h2 id="health-guidelines-title">{t('Recomendaciones para grupos sensibles')}</h2>
         </div>
         <div className="forecast-guideline-grid">
           {HEALTH_GUIDELINES.map((guide) => (
@@ -404,16 +412,16 @@ export const ForecastHealthTab: React.FC<ForecastHealthTabProps> = ({
                   {guide.id === 'elderly' && <HeartPulse aria-hidden="true" />}
                   {guide.id === 'cardio' && <Wind aria-hidden="true" />}
                 </span>
-                <span className="forecast-guideline-tag">{guide.tag}</span>
+                <span className="forecast-guideline-tag">{t(guide.tag)}</span>
               </div>
-              <h3>{guide.group}</h3>
-              <p>{guide.summary}</p>
+              <h3>{t(guide.group)}</h3>
+              <p>{t(guide.summary)}</p>
               <ul>
                 {guide.rules.map((rule) => (
-                  <li key={rule}><CheckCircle aria-hidden="true" /><span>{rule}</span></li>
+                  <li key={rule}><CheckCircle aria-hidden="true" /><span>{t(rule)}</span></li>
                 ))}
               </ul>
-              {citizenMode && <p className="forecast-citizen-note"><Info aria-hidden="true" />{guide.citizenNote}</p>}
+              {citizenMode && <p className="forecast-citizen-note"><Info aria-hidden="true" />{t(guide.citizenNote)}</p>}
             </article>
           ))}
         </div>

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { HeartPulse } from 'lucide-react';
+import { useLanguage } from '../i18n';
 
 const HEALTH_ADVICE = [
   'Revisa el índice de calidad del aire antes de hacer actividad física al aire libre.',
@@ -48,6 +49,7 @@ const createAdviceRotation = (
 };
 
 export const HealthAdviceCarousel: React.FC = () => {
+  const { t } = useLanguage();
   const [rotation, setRotation] = useState(() => createAdviceRotation());
   const [animationPhase, setAnimationPhase] = useState<'enter' | 'idle' | 'exit'>('enter');
 
@@ -86,7 +88,7 @@ export const HealthAdviceCarousel: React.FC = () => {
       <div className="flex items-center gap-3">
         <HeartPulse className="h-7 w-7 text-slate-700 dark:text-slate-200" aria-hidden="true" />
         <h2 id="health-advice-title" className="text-xl font-bold text-slate-900 dark:text-slate-100">
-          Consejos sencillos para cuidarte
+          {t('Consejos sencillos para cuidarte')}
         </h2>
       </div>
       <div
@@ -98,7 +100,7 @@ export const HealthAdviceCarousel: React.FC = () => {
           aria-live="polite"
           aria-atomic="true"
         >
-          {rotation.advice[rotation.index]}
+          {t(rotation.advice[rotation.index])}
         </p>
       </div>
     </section>

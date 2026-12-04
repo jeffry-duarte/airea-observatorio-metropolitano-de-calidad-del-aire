@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, Volume2, Type, Contrast, Sparkles, RotateCcw, Check, HeartHandshake, Sun, Moon } from 'lucide-react';
+import { useLanguage } from '../i18n';
 
 export interface AccessibilitySettings {
   textSize: 'normal' | 'large' | 'xlarge';
@@ -32,6 +33,7 @@ export const AccessibilityModal: React.FC<AccessibilityModalProps> = ({
   theme,
   onToggleTheme
 }) => {
+  const { t } = useLanguage();
   if (!isOpen) return null;
 
   return (
@@ -48,17 +50,17 @@ export const AccessibilityModal: React.FC<AccessibilityModalProps> = ({
             <HeartHandshake className="w-5 h-5 text-black" />
             <div>
               <h2 id="accessibility-title" className="text-base font-bold text-black font-sans">
-                Funciones de Accesibilidad
+                {t('Funciones de Accesibilidad')}
               </h2>
               <p className="text-xs text-[#515F74] font-mono">
-                Adaptado para cualquier persona y lector de pantalla
+                {t('Adaptado para cualquier persona y lector de pantalla')}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
             className="p-1.5 rounded-lg text-[#515F74] hover:text-black hover:bg-[#E2E8F0] transition-colors focus-visible:ring-2 focus-visible:ring-black"
-            aria-label="Cerrar panel de accesibilidad"
+            aria-label={t('Cerrar panel de accesibilidad')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -71,10 +73,10 @@ export const AccessibilityModal: React.FC<AccessibilityModalProps> = ({
             <div className="flex items-start justify-between gap-4">
               <div>
                 <span className="font-semibold text-sm text-black block">
-                  Lector de Voz del Reporte
+                  {t('Lector de Voz del Reporte')}
                 </span>
                 <p className="text-xs text-[#515F74] mt-0.5">
-                  Escucha el resumen del aire actual, índice ICA y recomendaciones sanitarias en voz alta sin leer la pantalla.
+                  {t('Escucha el resumen del aire actual, índice ICA y recomendaciones sanitarias en voz alta sin leer la pantalla.')}
                 </p>
               </div>
               <button
@@ -84,10 +86,10 @@ export const AccessibilityModal: React.FC<AccessibilityModalProps> = ({
                     ? 'bg-red-700 text-white hover:bg-red-800'
                     : 'bg-black text-white hover:bg-[#1E293B]'
                 }`}
-                aria-label={isSpeaking ? 'Detener lectura en voz alta' : 'Escuchar reporte por audio ahora'}
+                aria-label={t(isSpeaking ? 'Detener lectura en voz alta' : 'Escuchar reporte por audio ahora')}
               >
                 <Volume2 className="w-4 h-4" />
-                <span>{isSpeaking ? 'Detener' : 'Escuchar'}</span>
+                <span>{t(isSpeaking ? 'Detener' : 'Escuchar')}</span>
               </button>
             </div>
           </div>
@@ -96,7 +98,7 @@ export const AccessibilityModal: React.FC<AccessibilityModalProps> = ({
           <div>
             <label className="text-xs font-mono uppercase tracking-wider text-[#515F74] font-semibold flex items-center gap-1.5 mb-2">
               <Type className="w-4 h-4" />
-              <span>Tamaño de Texto</span>
+              <span>{t('Tamaño de Texto')}</span>
             </label>
             <div className="grid grid-cols-3 gap-2">
               <button
@@ -107,7 +109,7 @@ export const AccessibilityModal: React.FC<AccessibilityModalProps> = ({
                     : 'bg-white text-black border-[#DEE2E6] hover:bg-[#F8F9FA]'
                 }`}
               >
-                Normal (100%)
+                {t('Normal (100%)')}
               </button>
               <button
                 onClick={() => updateSettings({ textSize: 'large' })}
@@ -117,7 +119,7 @@ export const AccessibilityModal: React.FC<AccessibilityModalProps> = ({
                     : 'bg-white text-black border-[#DEE2E6] hover:bg-[#F8F9FA]'
                 }`}
               >
-                Grande (115%)
+                {t('Grande (115%)')}
               </button>
               <button
                 onClick={() => updateSettings({ textSize: 'xlarge' })}
@@ -127,7 +129,7 @@ export const AccessibilityModal: React.FC<AccessibilityModalProps> = ({
                     : 'bg-white text-black border-[#DEE2E6] hover:bg-[#F8F9FA]'
                 }`}
               >
-                Extra (+30%)
+                {t('Extra (+30%)')}
               </button>
             </div>
           </div>
@@ -137,10 +139,10 @@ export const AccessibilityModal: React.FC<AccessibilityModalProps> = ({
             <div>
               <span className="font-semibold text-sm text-black block flex items-center gap-1.5">
                 {theme === 'dark' ? <Moon className="w-4 h-4 text-amber-300" /> : <Sun className="w-4 h-4 text-amber-500" />}
-                <span>Tema de la Página ({theme === 'dark' ? 'Modo Oscuro' : 'Modo Claro'})</span>
+                <span>{t('Tema de la Página')} ({t(theme === 'dark' ? 'Modo Oscuro' : 'Modo Claro')})</span>
               </span>
               <p className="text-xs text-[#515F74] mt-0.5">
-                Alterna entre el fondo claro de lectura o el tema oscuro para reducir el cansancio visual nocturno.
+                {t('Alterna entre el fondo claro de lectura o el tema oscuro para reducir el cansancio visual nocturno.')}
               </p>
             </div>
             <div className="flex items-center gap-1 bg-[#F1F5F9] p-1 rounded-lg border border-[#DEE2E6]">
@@ -153,7 +155,7 @@ export const AccessibilityModal: React.FC<AccessibilityModalProps> = ({
                     : 'text-[#515F74] hover:text-black'
                 }`}
               >
-                Claro
+                {t('Claro')}
               </button>
               <button
                 type="button"
@@ -164,7 +166,7 @@ export const AccessibilityModal: React.FC<AccessibilityModalProps> = ({
                     : 'text-[#515F74] hover:text-black'
                 }`}
               >
-                Oscuro
+                {t('Oscuro')}
               </button>
             </div>
           </div>
@@ -173,10 +175,10 @@ export const AccessibilityModal: React.FC<AccessibilityModalProps> = ({
           <div className="p-3.5 rounded-lg border border-[#DEE2E6] flex items-center justify-between gap-4">
             <div>
               <span className="font-semibold text-sm text-black block">
-                Modo Ciudadano (Lenguaje Claro)
+                {t('Modo Ciudadano (Lenguaje Claro)')}
               </span>
               <p className="text-xs text-[#515F74] mt-0.5">
-                Traduce términos científicos complejos a explicaciones fáciles con consejos prácticos para tu vida diaria.
+                {t('Traduce términos científicos complejos a explicaciones fáciles con consejos prácticos para tu vida diaria.')}
               </p>
             </div>
             <button
@@ -200,10 +202,10 @@ export const AccessibilityModal: React.FC<AccessibilityModalProps> = ({
             <div>
               <span className="font-semibold text-sm text-black block flex items-center gap-1.5">
                 <Contrast className="w-4 h-4" />
-                <span>Modo Alto Contraste</span>
+                <span>{t('Modo Alto Contraste')}</span>
               </span>
               <p className="text-xs text-[#515F74] mt-0.5">
-                Maximiza la separación de bordes y fondos para personas con baja visión o deslumbramiento solar.
+                {t('Maximiza la separación de bordes y fondos para personas con baja visión o deslumbramiento solar.')}
               </p>
             </div>
             <button
@@ -227,10 +229,10 @@ export const AccessibilityModal: React.FC<AccessibilityModalProps> = ({
             <div>
               <span className="font-semibold text-sm text-black block flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4" />
-                <span>Apoyo para Daltonismo</span>
+                <span>{t('Apoyo para Daltonismo')}</span>
               </span>
               <p className="text-xs text-[#515F74] mt-0.5">
-                Añade formas geométricas e iconos descriptivos (círculo, triángulo, octágono) para no depender de colores.
+                {t('Añade formas geométricas e iconos descriptivos (círculo, triángulo, octágono) para no depender de colores.')}
               </p>
             </div>
             <button
@@ -253,10 +255,10 @@ export const AccessibilityModal: React.FC<AccessibilityModalProps> = ({
           <div className="p-3.5 rounded-lg border border-[#DEE2E6] flex items-center justify-between gap-4">
             <div>
               <span className="font-semibold text-sm text-black block">
-                Reducción de Movimiento
+                {t('Reducción de Movimiento')}
               </span>
               <p className="text-xs text-[#515F74] mt-0.5">
-                Desactiva parpadeos y animaciones si tienes sensibilidad vestibular.
+                {t('Desactiva parpadeos y animaciones si tienes sensibilidad vestibular.')}
               </p>
             </div>
             <button
@@ -283,14 +285,14 @@ export const AccessibilityModal: React.FC<AccessibilityModalProps> = ({
             className="inline-flex items-center gap-1 text-xs font-mono text-[#515F74] hover:text-black transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Restablecer</span>
+            <span>{t('Restablecer')}</span>
           </button>
           <button
             onClick={onClose}
             className="px-4 py-2 rounded bg-black text-white hover:bg-[#1E293B] font-mono text-xs uppercase tracking-wider font-semibold transition-colors flex items-center gap-1.5"
           >
             <Check className="w-4 h-4" />
-            <span>Aplicar Cambios</span>
+            <span>{t('Aplicar Cambios')}</span>
           </button>
         </div>
       </div>

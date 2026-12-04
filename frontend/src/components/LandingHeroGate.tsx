@@ -3,6 +3,8 @@ import { UserPlus, LogIn, ArrowRight, MapPin, Leaf, Sun, Moon, Eye, Volume2, Shi
 import { UserProfile } from '../types/auth';
 import { AirDataStatus, getUsAqiCategory, LiveAirReadings } from '../data/liveAirQuality';
 import { LegalDocumentsModal, TERMS_VERSION } from './LegalDocumentsModal';
+import { useLanguage } from '../i18n';
+import { LanguageSwitcher } from './LanguageSwitcher';
 
 interface LandingHeroGateProps {
   onEnterApp: () => void;
@@ -29,6 +31,7 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
   liveReadings,
   airDataStatus
 }) => {
+  const { t, language } = useLanguage();
   const readings = Object.values(liveReadings);
   const [legalModalMode, setLegalModalMode] = React.useState<'accept' | 'read' | null>(null);
   const averageAqi = readings.length > 0
@@ -180,12 +183,13 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
         <div className="flex items-center gap-2 min-w-0">
           <span className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-emerald-400 animate-pulse shrink-0" />
           <span className="font-mono text-[9px] sm:text-[11px] uppercase tracking-[0.16em] sm:tracking-widest text-[#455A64] dark:text-[#90A4AE] font-semibold truncate">
-            BOGOTÁ & CUNDINAMARCA • 2,640 M.S.N.M.
+            {language === 'en' ? 'BOGOTÁ & CUNDINAMARCA • 2,640 M.A.S.L.' : 'BOGOTÁ & CUNDINAMARCA • 2,640 M.S.N.M.'}
           </span>
         </div>
 
         {/* Quick Accessibility & Theme toggles */}
         <div className="flex items-center gap-2">
+          <LanguageSwitcher />
           {/* Audio reader */}
           <button
             onClick={onSpeakSummary}
@@ -194,8 +198,8 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
                 ? 'bg-black text-white dark:bg-white dark:text-black border-transparent animate-pulse'
               : 'bg-white/70 dark:bg-slate-900/85 text-[#37474F] dark:text-[#CFD8DC] border-white/60 dark:border-white/40 hover:scale-105'
             }`}
-            aria-label={isSpeaking ? 'Detener lectura' : 'Escuchar resumen del aire'}
-            title="Escuchar resumen de voz"
+            aria-label={t(isSpeaking ? 'Detener lectura' : 'Escuchar resumen del aire')}
+            title={t('Escuchar resumen de voz')}
           >
             <Volume2 className="w-4 h-4" />
           </button>
@@ -204,8 +208,8 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
           <button
             onClick={onToggleTheme}
             className="p-2 rounded-full bg-white/70 dark:bg-slate-900/85 border border-white/60 dark:border-white/40 text-[#37474F] dark:text-[#CFD8DC] backdrop-blur-md hover:scale-105 transition-all"
-            aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
-            title="Cambiar tema"
+            aria-label={t(theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro')}
+            title={t('Cambiar tema')}
           >
             {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-[#455A64]" />}
           </button>
@@ -214,8 +218,8 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
           <button
             onClick={onOpenAccessibility}
             className="p-2 rounded-full bg-white/70 dark:bg-slate-900/85 border border-white/60 dark:border-white/40 text-[#37474F] dark:text-[#CFD8DC] backdrop-blur-md hover:scale-105 transition-all"
-            aria-label="Abrir accesibilidad"
-            title="Accesibilidad"
+            aria-label={t('Abrir accesibilidad')}
+            title={t('Accesibilidad')}
           >
             <Eye className="w-4 h-4" />
           </button>
@@ -230,14 +234,14 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
           {/* Subtle Clean Air Badge */}
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 dark:bg-emerald-400/15 border border-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-[10px] sm:text-xs font-mono mb-5 sm:mb-6 text-center">
             <Leaf className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span className="leading-snug">Estimación CAMS • Actualización horaria</span>
+            <span className="leading-snug">{t('Estimación CAMS • Actualización horaria')}</span>
           </div>
 
           {/* Brand Logo */}
           <div className="flex flex-col items-center mb-4">
             <img
               src={theme === 'light' ? '/airea-logo-light.svg' : '/airea-logo.svg'}
-              alt="AIREA, Observatorio Metropolitano de Calidad del Aire"
+              alt={t('AIREA, Observatorio Metropolitano de Calidad del Aire')}
               width="160"
               height="160"
               loading="eager"
@@ -252,22 +256,22 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
 
           {/* Calming, Minimalist Description */}
           <p className="text-sm sm:text-base text-[#455A64] dark:text-[#B0BEC5] max-w-md leading-relaxed mb-5 sm:mb-6 font-sans px-2 sm:px-0">
-            Observatorio de calidad del aire para Bogotá y Cundinamarca. Explora estimaciones atmosféricas, estaciones disponibles, pronósticos y orientación para la salud.
+            {t('Observatorio de calidad del aire para Bogotá y Cundinamarca. Explora estimaciones atmosféricas, estaciones disponibles, pronósticos y orientación para la salud.')}
           </p>
 
           {/* Current modeled air-quality estimate */}
           <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 rounded-xl bg-[#F0F4F8] dark:bg-[#162236] border border-[#CFD8DC]/60 dark:border-[#263750] text-[10px] sm:text-xs font-mono text-[#37474F] dark:text-[#ECEFF1] mb-6 sm:mb-8">
             <span className="w-2 h-2 rounded-full bg-black dark:bg-white animate-pulse shrink-0" />
-            <span className="text-center">US AQI estimado: <strong className="text-black dark:text-white font-bold">{averageAqi === null ? '—' : Math.round(averageAqi)}</strong></span>
+            <span className="text-center">{t('US AQI estimado:')} <strong className="text-black dark:text-white font-bold">{averageAqi === null ? '—' : Math.round(averageAqi)}</strong></span>
             <span>•</span>
             <span className="flex items-center gap-1 justify-center">
-              <MapPin className="w-3.5 h-3.5 shrink-0" /> Bogotá y Cundinamarca
+              <MapPin className="w-3.5 h-3.5 shrink-0" /> {t('Bogotá y Cundinamarca')}
             </span>
           </div>
 
           <p className="text-[10px] font-mono text-[#546E7A] dark:text-[#90A4AE] mb-5">
-            {airDataStatus === 'error' ? 'Fuente temporalmente no disponible.' : averageAqi === null ? 'Consultando modelo atmosférico...' : getUsAqiCategory(averageAqi)}
-            {' • Estimación modelada, no lectura directa de sensor. Fuente: '}
+            {t(airDataStatus === 'error' ? 'Fuente temporalmente no disponible.' : averageAqi === null ? 'Consultando modelo atmosférico...' : getUsAqiCategory(averageAqi))}
+            {` • ${t('Estimación modelada, no lectura directa de sensor. Fuente:')} `}
             <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline">Open-Meteo / CAMS</a>
           </p>
 
@@ -280,7 +284,7 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
                 className="w-full sm:flex-1 py-3 px-5 rounded-xl bg-emerald-700 dark:bg-emerald-400 text-white dark:text-slate-950 hover:bg-emerald-800 dark:hover:bg-emerald-300 font-mono text-xs uppercase font-bold tracking-wider transition-all shadow-lg shadow-emerald-900/20 flex items-center justify-center gap-2 group focus-visible:ring-2 focus-visible:ring-emerald-500"
               >
                 <UserPlus className="w-4 h-4 transition-transform group-hover:scale-110" />
-                <span>Registrarse</span>
+                <span>{t('Registrarse')}</span>
               </button>
 
               <button
@@ -289,7 +293,7 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
                 className="w-full sm:flex-1 py-3 px-5 rounded-xl bg-white/90 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 font-mono text-xs uppercase font-bold tracking-wider transition-all flex items-center justify-center gap-2 group focus-visible:ring-2 focus-visible:ring-emerald-500"
               >
                 <LogIn className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
-                <span>Iniciar Sesión</span>
+                <span>{t('Iniciar Sesión')}</span>
               </button>
             </div>
           ) : (
@@ -310,7 +314,7 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
                   </div>
                 </div>
                 <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400 font-bold px-2 py-0.5 rounded bg-emerald-500/10">
-                  En línea
+                {t('En línea')}
                 </span>
               </div>
 
@@ -319,7 +323,7 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
                 onClick={onEnterApp}
                 className="w-full py-3.5 px-6 rounded-xl bg-black dark:bg-white text-white dark:text-black hover:bg-[#1E293B] dark:hover:bg-[#E2E8F0] font-mono text-xs uppercase font-bold tracking-wider transition-all shadow-lg flex items-center justify-center gap-2 group"
               >
-                <span>Ir al Panel de Monitoreo</span>
+                <span>{t('Ir al Panel de Monitoreo')}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </button>
             </div>
@@ -332,7 +336,7 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
               onClick={enterAsGuest}
               className="mt-4 inline-flex items-center gap-1.5 text-xs font-mono text-[#546E7A] dark:text-[#90A4AE] hover:text-black dark:hover:text-white transition-colors group p-1"
             >
-              <span>Explorar mapa y estaciones sin cuenta</span>
+              <span>{t('Explorar mapa y estaciones sin cuenta')}</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform text-black dark:text-white" />
             </button>
           )}
@@ -343,7 +347,7 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
       <footer className="relative z-20 w-full max-w-6xl mx-auto px-5 pb-5 flex flex-col sm:flex-row items-center justify-between text-[11px] font-mono text-[#546E7A] dark:text-[#78909C] gap-2">
         <div className="flex items-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-          <span>Normativa MinAmbiente Res. 2254 • Guías OMS</span>
+          <span>{t('Normativa MinAmbiente Res. 2254 • Guías OMS')}</span>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
           <button
@@ -351,9 +355,9 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
             onClick={() => setLegalModalMode('read')}
             className="underline underline-offset-2 hover:text-black dark:hover:text-white"
           >
-            Términos y privacidad
+            {t('Términos y privacidad')}
           </button>
-          <span>© {new Date().getFullYear()} AIREA BASIN IQ • Observatorio Abierto</span>
+          <span>© {new Date().getFullYear()} AIREA BASIN IQ • {t('Observatorio Abierto')}</span>
         </div>
       </footer>
       <LegalDocumentsModal

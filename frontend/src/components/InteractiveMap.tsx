@@ -16,6 +16,7 @@ import { getCitizenAirLevel, getCitizenAirLevelColor } from '../data/citizenAirQ
 import type { UserLocation } from '../data/userLocation';
 import type { AssistantMapSelection, MapPlace } from '../data/mapPlace';
 import { searchPlaces } from '../data/placeSearch';
+import { useLanguage } from '../i18n';
 import {
   Play,
   Pause,
@@ -78,7 +79,8 @@ function createStationPopup(
   estimate: LocationAirQualityEstimate | null,
   selectedHour: number,
   citizenMode: boolean,
-  onSelectStation: (stationId: string) => void
+  onSelectStation: (stationId: string) => void,
+  t: (text: string) => string
 ): HTMLElement {
   const container = document.createElement('div');
   container.className = 'airea-map-popup';
@@ -94,11 +96,11 @@ function createStationPopup(
 
   const level = getCitizenAirLevel(reading?.us_aqi ?? null);
   addText('h3', 'airea-map-popup-title', station.name);
-  addText('p', 'mt-1 text-sm', `AQI simulado ${String(selectedHour).padStart(2, '0')}:00: ${reading?.us_aqi == null ? '—' : Math.round(reading.us_aqi)}`);
+  addText('p', 'mt-1 text-sm', `${t('AQI simulado')} ${String(selectedHour).padStart(2, '0')}:00: ${reading?.us_aqi == null ? '—' : Math.round(reading.us_aqi)}`);
 
   if (citizenMode) {
     addText('p', 'mt-1 text-sm text-slate-600', station.zone.split('•')[0].trim());
-    const levelBadge = addText('p', 'airea-map-popup-score mt-3 inline-flex rounded-full px-3 py-1 text-sm font-bold text-white', level.label);
+    const levelBadge = addText('p', 'airea-map-popup-score mt-3 inline-flex rounded-full px-3 py-1 text-sm font-bold text-white', t(level.label));
     levelBadge.style.backgroundColor = getCitizenAirLevelColor(reading?.us_aqi ?? null);
     [
       ['PM2.5', reading?.pm2_5],
@@ -114,8 +116,8 @@ function createStationPopup(
         `${name}: ${typeof value === 'number' ? value.toFixed(1) : '—'} µg/m³`
       );
     });
-    addText('p', 'mt-3 text-sm leading-relaxed', level.advice);
-    addText('p', 'mt-2 text-xs leading-relaxed', `Ajuste orientativo de tráfico (${estimate?.trafficProfile ?? 'sin datos'}); no usa tráfico en vivo.`);
+    addText('p', 'mt-3 text-sm leading-relaxed', t(level.advice));
+    addText('p', 'mt-2 text-xs leading-relaxed', `${t('Ajuste orientativo de tráfico')} (${t(estimate?.trafficProfile ?? 'sin datos')}); ${t('no usa tráfico en vivo.')}`);
     return container;
   }
 
@@ -132,21 +134,21 @@ function createStationPopup(
     addText(
       'p',
       'text-sm',
-      `${name} estimado: ${typeof value === 'number' ? value.toFixed(1) : '—'} µg/m³`
+      `${name} ${t('estimado')}: ${typeof value === 'number' ? value.toFixed(1) : '—'} µg/m³`
     );
   });
-  addText('p', 'mt-2 text-xs leading-relaxed', `Ajuste horario orientativo de tráfico (${estimate?.trafficProfile ?? 'sin datos'}); no hay tráfico en vivo.`);
+  addText('p', 'mt-2 text-xs leading-relaxed', `${t('Ajuste horario orientativo de tráfico')} (${t(estimate?.trafficProfile ?? 'sin datos')}); ${t('no hay tráfico en vivo.')}`);
 
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'airea-map-popup-action mt-2 w-full rounded bg-slate-900 px-2 py-1.5 text-xs font-bold uppercase text-white';
-  button.textContent = 'Ver datos del lugar';
+  button.textContent = t('Ver datos del lugar');
   button.addEventListener('click', () => onSelectStation(station.id));
   container.append(button);
   return container;
 }
 
-function createZonePopup(zone: GeographicZone, ica: number, locationSource: string | null = null): HTMLElement {
+function createZonePopup(zone: GeographicZone, ica: number, locationSource: string | null, t: (text: string) => string): HTMLElement {
   const severity = getZoneSeverityColor(ica);
   const container = document.createElement('div');
   container.className = 'airea-map-popup';
@@ -157,16 +159,16 @@ function createZonePopup(zone: GeographicZone, ica: number, locationSource: stri
 
   const score = document.createElement('p');
   score.className = 'airea-map-popup-score';
-  score.textContent = `${locationSource ? 'US AQI' : 'ICA'} ${Math.round(ica)} · ${severity.label}`;
+  score.textContent = `${locationSource ? 'US AQI' : t('ICA')} ${Math.round(ica)} · ${t(severity.label)}`;
   score.style.setProperty('--zone-severity-color', severity.fillColor);
 
   const description = document.createElement('p');
   description.className = 'airea-map-popup-copy';
-  description.textContent = zone.description;
+  description.textContent = t(zone.description);
 
   const advice = document.createElement('p');
   advice.className = 'airea-map-popup-advice';
-  advice.textContent = zone.healthAdvice;
+  advice.textContent = t(zone.healthAdvice);
 
   container.append(heading, score, description, advice);
   if (locationSource) {
@@ -240,7 +242,8 @@ function createDynamicZone(
 function createLocationPopup(
   location: UserLocation,
   estimate: LocationAirQualityEstimate | null,
-  selectedHour: number
+  selectedHour: number,
+  t: (text: string) => string
 ): HTMLElement {
   const container = document.createElement('div');
   container.className = 'airea-map-popup';
@@ -248,7 +251,7 @@ function createLocationPopup(
 
   const heading = document.createElement('h3');
   heading.className = 'airea-map-popup-title';
-  heading.textContent = 'Tu ubicación';
+  heading.textContent = t('Tu ubicación');
 
   const coordinates = document.createElement('p');
   coordinates.className = 'airea-map-popup-copy mt-1 text-xs';
@@ -258,8 +261,8 @@ function createLocationPopup(
   const score = document.createElement('p');
   score.className = 'airea-map-popup-score mt-3 inline-flex rounded-full px-3 py-1 text-sm font-bold text-white';
   score.textContent = reading?.us_aqi == null
-    ? 'Estimación no disponible'
-    : `AQI simulado ${String(selectedHour).padStart(2, '0')}:00: ${Math.round(reading.us_aqi)} · ${level.label}`;
+    ? t('Estimación no disponible')
+    : `${t('AQI simulado')} ${String(selectedHour).padStart(2, '0')}:00: ${Math.round(reading.us_aqi)} · ${t(level.label)}`;
   score.style.backgroundColor = getCitizenAirLevelColor(reading?.us_aqi ?? null);
 
   const pollutants = document.createElement('div');
@@ -280,11 +283,11 @@ function createLocationPopup(
 
   const accuracy = document.createElement('p');
   accuracy.className = 'airea-map-popup-copy mt-2 text-xs';
-  accuracy.textContent = `Precisión reportada por el dispositivo: aproximadamente ${Math.round(location.accuracyMeters)} m`;
+  accuracy.textContent = `${t('Precisión reportada por el dispositivo: aproximadamente')} ${Math.round(location.accuracyMeters)} m`;
 
   const source = document.createElement('p');
   source.className = 'airea-map-popup-copy mt-2 text-xs leading-relaxed';
-  source.textContent = `Base del modelo Open-Meteo/CAMS ajustada con un perfil horario de tráfico ${estimate?.trafficProfile ?? 'general'} (${estimate?.trafficLevel ?? 'sin datos'}). Es una simulación orientativa, no usa tráfico en vivo ni representa mediciones por hora. La nube es una guía visual, no una frontera de contaminación medida.`;
+  source.textContent = `${t('Base del modelo Open-Meteo/CAMS ajustada con un perfil horario de tráfico')} ${t(estimate?.trafficProfile ?? 'general')} (${t(estimate?.trafficLevel ?? 'sin datos')}). ${t('Es una simulación orientativa, no usa tráfico en vivo ni representa mediciones por hora. La nube es una guía visual, no una frontera de contaminación medida.')}`;
 
   container.append(heading, coordinates, score, pollutants, accuracy, source);
   return container;
@@ -292,7 +295,8 @@ function createLocationPopup(
 
 function createSearchedPlaceIcon(
   placeName: string,
-  reading: HourlyAirQualityForecast | null
+  reading: HourlyAirQualityForecast | null,
+  t: (text: string) => string
 ): L.DivIcon {
   const aqi = reading?.us_aqi ?? null;
   const color = aqi === null ? '#64748b' : getUsAqiColor(aqi);
@@ -301,12 +305,12 @@ function createSearchedPlaceIcon(
   markerLabel.setAttribute(
     'aria-label',
     aqi === null
-      ? `Estimación pendiente para ${placeName}`
-      : `${placeName}: AQI ${Math.round(aqi)}, ${getUsAqiCategory(aqi)}`
+      ? `${t('Estimación pendiente para')} ${placeName}`
+      : `${placeName}: AQI ${Math.round(aqi)}, ${t(getUsAqiCategory(aqi))}`
   );
   markerLabel.title = aqi === null
-    ? `Buscando estimación para ${placeName}`
-    : `${placeName}: AQI ${Math.round(aqi)} · ${getUsAqiCategory(aqi)}`;
+    ? `${t('Buscando estimación para')} ${placeName}`
+    : `${placeName}: AQI ${Math.round(aqi)} · ${t(getUsAqiCategory(aqi))}`;
   markerLabel.style.cssText = `display:inline-flex;width:38px;height:38px;align-items:center;justify-content:center;border-radius:50%;background:${color};color:#fff;border:3px solid #fff;box-shadow:0 2px 10px rgba(15,23,42,.65),0 0 0 2px ${color};font:700 11px/1 system-ui,sans-serif`;
 
   return L.divIcon({
@@ -320,7 +324,8 @@ function createSearchedPlaceIcon(
 function createSearchedPlacePopup(
   place: MapPlace,
   reading: HourlyAirQualityForecast | null,
-  hour: number
+  hour: number,
+  t: (text: string) => string
 ): HTMLElement {
   const container = document.createElement('div');
   container.className = 'airea-map-popup';
@@ -332,13 +337,13 @@ function createSearchedPlacePopup(
   const score = document.createElement('p');
   score.className = 'airea-map-popup-score mt-2 inline-flex rounded-full px-3 py-1 text-sm font-bold text-white';
   score.textContent = reading?.us_aqi == null
-    ? `Sin estimación disponible para las ${String(hour).padStart(2, '0')}:00`
-    : `US AQI estimado (${String(hour).padStart(2, '0')}:00): ${Math.round(reading.us_aqi)} · ${getUsAqiCategory(reading.us_aqi)}`;
+    ? `${t('Sin estimación disponible para las')} ${String(hour).padStart(2, '0')}:00`
+    : `${t('US AQI estimado')} (${String(hour).padStart(2, '0')}:00): ${Math.round(reading.us_aqi)} · ${t(getUsAqiCategory(reading.us_aqi))}`;
   score.style.backgroundColor = getCitizenAirLevelColor(reading?.us_aqi ?? null);
 
   const pm25 = document.createElement('p');
   pm25.className = 'airea-map-popup-copy mt-2 text-sm';
-  pm25.textContent = `PM2.5 estimado: ${reading?.pm2_5?.toFixed(1) ?? '—'} µg/m³`;
+  pm25.textContent = `PM2.5 ${t('estimado')}: ${reading?.pm2_5?.toFixed(1) ?? '—'} µg/m³`;
 
   const coordinates = document.createElement('p');
   coordinates.className = 'airea-map-popup-copy mt-1 text-xs';
@@ -346,7 +351,7 @@ function createSearchedPlacePopup(
 
   const source = document.createElement('p');
   source.className = 'airea-map-popup-copy mt-2 text-xs leading-relaxed';
-  source.textContent = 'Pronóstico horario del modelo atmosférico Open-Meteo/CAMS para esta ubicación; no es una medición directa de una estación.';
+  source.textContent = t('Pronóstico horario del modelo atmosférico Open-Meteo/CAMS para esta ubicación; no es una medición directa de una estación.');
 
   container.append(heading, score, pm25, coordinates, source);
   return container;
@@ -366,6 +371,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   onRequestUserLocation,
   assistantMapSelection = null
 }) => {
+  const { t, language } = useLanguage();
   // Time state (0 to 23 hours)
   const [selectedHour, setSelectedHour] = useState<number>(11); // 11:00 AM default
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
@@ -439,9 +445,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     if (!marker || !place || !map) return;
 
     const popupWasOpen = marker.isPopupOpen();
-    marker.setIcon(createSearchedPlaceIcon(place.displayName, selectedPlaceHourlyReading));
+    marker.setIcon(createSearchedPlaceIcon(place.displayName, selectedPlaceHourlyReading, t));
     marker.setPopupContent(
-      createSearchedPlacePopup(place, selectedPlaceHourlyReading, selectedHour)
+      createSearchedPlacePopup(place, selectedPlaceHourlyReading, selectedHour, t)
     );
     if (popupWasOpen) marker.openPopup();
 
@@ -475,13 +481,13 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     }).addTo(map);
     searchAirCloudRef.current = cloud;
     searchAirCloudCoreRef.current = core;
-  }, [selectedHour, selectedPlace, selectedPlaceHourlyReading]);
+  }, [selectedHour, selectedPlace, selectedPlaceHourlyReading, t]);
 
   const searchPlace = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const query = placeQuery.trim();
     if (!query) {
-      setPlaceSearchError('Escribe un lugar o dirección para buscar.');
+      setPlaceSearchError(t('Escribe un lugar o dirección para buscar.'));
       return;
     }
     searchAbortRef.current?.abort();
@@ -504,9 +510,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     setIsSearchingPlace(true);
 
     try {
-      const normalizedResults = await searchPlaces(query, { signal: controller.signal });
+      const normalizedResults = await searchPlaces(query, { signal: controller.signal, language });
       if (!normalizedResults.length) {
-        setPlaceSearchError('No encontramos ese lugar dentro de Bogotá y Cundinamarca.');
+        setPlaceSearchError(t('No encontramos ese lugar dentro de Bogotá y Cundinamarca.'));
         return;
       }
       setPlaceResults(normalizedResults);
@@ -515,7 +521,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       setPlaceSearchError(
         error instanceof Error
           ? error.message
-          : 'No se pudo buscar el lugar. Comprueba tu conexión e inténtalo de nuevo.'
+          : t('No se pudo buscar el lugar. Comprueba tu conexión e inténtalo de nuevo.')
       );
     } finally {
       if (searchAbortRef.current === controller) {
@@ -528,7 +534,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const selectPlace = async (place: MapPlace) => {
     const map = mapRef.current;
     if (!map) {
-      setPlaceReadingError('El mapa todavía no está listo. Inténtalo de nuevo.');
+      setPlaceReadingError(t('El mapa todavía no está listo. Inténtalo de nuevo.'));
       return;
     }
 
@@ -563,11 +569,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     const marker = L.marker(position, {
       title: `Lugar buscado: ${place.displayName}`,
       alt: `Marcador para ${place.displayName}`,
-      icon: createSearchedPlaceIcon(place.displayName, null),
+      icon: createSearchedPlaceIcon(place.displayName, null, t),
       zIndexOffset: 900
     }).addTo(map);
     marker.bindPopup(
-      createSearchedPlacePopup(place, null, selectedHour),
+      createSearchedPlacePopup(place, null, selectedHour, t),
       { maxWidth: 300, minWidth: 230, autoPan: true }
     ).openPopup();
     searchMarkerRef.current = marker;
@@ -659,6 +665,13 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   }, []);
 
   useEffect(() => {
+    const button = mapElementRef.current?.querySelector<HTMLAnchorElement>('.airea-fullscreen-control');
+    if (!button) return;
+    button.title = t('Pantalla completa');
+    button.setAttribute('aria-label', t('Abrir mapa en pantalla completa'));
+  }, [t]);
+
+  useEffect(() => {
     if (assistantMapSelection) void selectPlace(assistantMapSelection.place);
   }, [assistantMapSelection?.requestId]);
 
@@ -715,7 +728,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     const level = getCitizenAirLevel(aqi);
     const markerSize = 42;
     const markerLabel = document.createElement('span');
-    markerLabel.textContent = aqi === null ? 'Tú' : `${Math.round(aqi)}`;
+    markerLabel.textContent = aqi === null ? t('Tú') : `${Math.round(aqi)}`;
     const markerColor = aqi === null ? '#2563eb' : getCitizenAirLevelColor(aqi);
     markerLabel.style.cssText = `display:inline-flex;width:${markerSize}px;height:${markerSize}px;align-items:center;justify-content:center;border-radius:50%;background:${markerColor};color:#fff;border:3px solid #fff;box-shadow:0 2px 10px rgba(15,23,42,.65),0 0 0 2px ${markerColor};font:700 11px/1 system-ui,sans-serif`;
 
@@ -729,7 +742,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         iconSize: [markerSize, markerSize],
         iconAnchor: [markerSize / 2, markerSize / 2]
       }))
-      .bindPopup(createLocationPopup(userLocation, locationTrafficEstimate, selectedHour), {
+      .bindPopup(createLocationPopup(userLocation, locationTrafficEstimate, selectedHour, t), {
         className: 'airea-leaflet-popup',
         maxWidth: 300,
         minWidth: 220,
@@ -743,16 +756,16 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
     if (!userLocationMarkerRef.current) {
       marker.options.title = aqi === null
-        ? 'Tu ubicación; estimación de aire no disponible'
-        : `Tu ubicación; ${level.label}, US AQI estimado ${Math.round(aqi)}`;
-      marker.options.alt = 'Marcador de tu ubicación y calidad del aire estimada';
+        ? t('Tu ubicación; estimación de aire no disponible')
+        : `${t('Tu ubicación')}; ${t(level.label)}, ${t('US AQI estimado')} ${Math.round(aqi)}`;
+      marker.options.alt = t('Marcador de tu ubicación y calidad del aire estimada');
       marker.options.zIndexOffset = 1000;
       marker.addTo(map);
       userLocationMarkerRef.current = marker;
     } else {
       marker.options.title = aqi === null
-        ? 'Tu ubicación; estimación de aire no disponible'
-        : `Tu ubicación; ${level.label}, US AQI estimado ${Math.round(aqi)}`;
+        ? t('Tu ubicación; estimación de aire no disponible')
+        : `${t('Tu ubicación')}; ${t(level.label)}, ${t('US AQI estimado')} ${Math.round(aqi)}`;
     }
 
     if (aqi !== null) {
@@ -792,7 +805,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       userAirCloudRef.current = null;
       userAirCloudCoreRef.current = null;
     }
-  }, [userLocation, displayedLocationReading, locationTrafficEstimate, selectedHour]);
+  }, [userLocation, displayedLocationReading, locationTrafficEstimate, selectedHour, t]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -954,8 +967,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             zone,
             ica,
             hasLocationReading
-              ? `US AQI estimado en ${selectedPlace ? 'el lugar buscado' : 'tu ubicación GPS'}; pronóstico/estimación de Open-Meteo/CAMS.`
-              : null
+              ? `${t('US AQI estimado en')} ${selectedPlace ? t('el lugar buscado') : t('tu ubicación GPS')}; ${t('pronóstico/estimación de Open-Meteo/CAMS.')}`
+              : null,
+            t
           ), {
             className: 'airea-leaflet-popup',
             maxWidth: 300,
@@ -979,7 +993,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           .replace(/^Corredor /, '')
           .replace(/ & Cerros.*/, '');
         const value = document.createElement('strong');
-        value.textContent = `${hasLocationReading ? 'AQI' : 'ICA'} ${Math.round(ica)}`;
+        value.textContent = `${hasLocationReading ? 'AQI' : t('ICA')} ${Math.round(ica)}`;
         value.style.backgroundColor = severity.fillColor;
         zoneLabel.append(name, value);
 
@@ -1018,8 +1032,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       const iconMarkup = `<span style="display:inline-flex;width:${markerSize}px;height:${markerSize}px;align-items:center;justify-content:center;flex-direction:column;gap:0;border-radius:50%;background:${badgeColor};color:white;border:${isSelected ? '3px solid #fff' : '2px solid rgba(255,255,255,.9)'};font:700 ${citizenMode ? 8 : 9}px/1 ui-monospace,monospace;box-shadow:0 2px 8px rgba(15,23,42,.55),0 0 0 1px rgba(15,23,42,.35)">${aqi === null ? '—' : Math.round(aqi)}${colorBlindGlyphs && !citizenMode ? `<small style="font:700 7px/1 system-ui,sans-serif">${glyph}</small>` : ''}</span>`;
       const marker = L.marker([station.lat, station.lon], {
         title: citizenMode
-          ? `${station.name}: AQI simulado ${aqi === null ? 'no disponible' : Math.round(aqi)}, ${citizenLevel.label}`
-          : `${station.name} (AQI simulado ${aqi === null ? 'no disponible' : Math.round(aqi)} a las ${String(selectedHour).padStart(2, '0')}:00)`,
+          ? `${station.name}: ${t('AQI simulado')} ${aqi === null ? t('No disponible') : Math.round(aqi)}, ${t(citizenLevel.label)}`
+          : `${station.name} (${t('AQI simulado')} ${aqi === null ? t('No disponible') : Math.round(aqi)} ${t('a las')} ${String(selectedHour).padStart(2, '0')}:00)`,
         icon: L.divIcon({
           className: 'airea-map-marker',
           html: iconMarkup,
@@ -1032,7 +1046,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
       if (infoWindowStation?.id === station.id) {
         marker
-          .bindPopup(createStationPopup(station, stationEstimate, selectedHour, citizenMode, onSelectStation), {
+          .bindPopup(createStationPopup(station, stationEstimate, selectedHour, citizenMode, onSelectStation, t), {
             className: 'airea-leaflet-popup',
             maxWidth: 280,
             minWidth: 210,
@@ -1063,6 +1077,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     stations,
     userLocation,
     userLocationReading,
+    t,
     zoneReadingAqi,
     zoneWithLocationReading
   ]);
@@ -1166,7 +1181,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           <div className="flex min-w-0 items-center gap-2 bg-white dark:bg-[#0F172A] px-2.5 sm:px-3 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#334155] shadow-xs">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
             <span className="font-mono text-[10px] sm:text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wide break-words">
-              Mapa abierto • {userLocation ? 'Tu ubicación GPS' : selectedCity.name}
+              {t('Mapa abierto')} • {userLocation ? t('Tu ubicación GPS') : selectedCity.name}
             </span>
           </div>
 
@@ -1178,10 +1193,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             <span className="hidden sm:inline text-slate-400 dark:text-slate-500">|</span>
             <span className="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400">
               {selectedHour >= 6 && selectedHour <= 9
-                ? 'Inversión térmica matutina crítica'
+                ? t('Inversión térmica matutina crítica')
                 : selectedHour >= 17 && selectedHour <= 20
-                ? 'Pico de tránsito metropolitano'
-                : 'Dispersión atmosférica regular'}
+                ? t('Pico de tránsito metropolitano')
+                : t('Dispersión atmosférica regular')}
             </span>
           </div>
         </div>
@@ -1230,10 +1245,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                 ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white'
                 : 'bg-white text-slate-700 border-[#CBD5E1] hover:bg-slate-100 dark:bg-[#0F172A] dark:text-slate-200 dark:border-[#334155]'
             }`}
-            title="Alternar barra lateral de gravedad"
+            title={t('Alternar barra lateral de gravedad')}
           >
             <ShieldAlert className="w-3.5 h-3.5" />
-            <span>{sidebarOpen ? 'Ocultar Barra' : 'Ver Barra de Gravedad'}</span>
+            <span>            {t(sidebarOpen ? 'Ocultar Barra' : 'Ver Barra de Gravedad')}</span>
           </button>
           <button
             type="button"
@@ -1241,27 +1256,27 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             aria-pressed={showZoneLabel}
             className="flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-mono font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-[#334155] dark:bg-[#0F172A] dark:text-slate-200 dark:hover:bg-slate-800"
           >
-            {showZoneLabel ? 'Ocultar etiqueta' : 'Mostrar etiqueta'}
+            {t(showZoneLabel ? 'Ocultar etiqueta' : 'Mostrar etiqueta')}
           </button>
         </div>
       </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
           <div>
-            <p className="font-semibold text-slate-900 dark:text-slate-100">Calidad del aire por zona</p>
-            <p className="mt-0.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">Los colores muestran cómo cambia el aire durante el día; las áreas difuminadas siguen los límites de cada zona.</p>
+            <p className="font-semibold text-slate-900 dark:text-slate-100">{t('Calidad del aire por zona')}</p>
+            <p className="mt-0.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{t('Los colores muestran cómo cambia el aire durante el día; las áreas difuminadas siguen los límites de cada zona.')}</p>
           </div>
           <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 font-mono text-sm font-bold text-slate-800 dark:bg-slate-800 dark:text-slate-100" aria-live="polite">
             <Clock className="h-4 w-4" />
             {String(selectedHour).padStart(2, '0')}:00 COT
-            {activeZone && <span className="font-normal">• ICA {Math.round(currentZoneIca)}</span>}
+            {activeZone && <span className="font-normal">• {t('ICA')} {Math.round(currentZoneIca)}</span>}
           </span>
         </div>
       )}
 
       <div className="flex flex-col gap-2 border-b border-slate-200 bg-slate-50 px-3 py-3 dark:border-slate-600 dark:bg-slate-800 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Explorar ciudad</span>
-        <div className="grid w-full grid-cols-2 gap-2 sm:w-auto" role="group" aria-label="Seleccionar región del mapa">
+        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{t('Explorar ciudad')}</span>
+        <div className="grid w-full grid-cols-2 gap-2 sm:w-auto" role="group" aria-label={t('Seleccionar región del mapa')}>
           {CITY_VIEWS.map((city) => (
             <button
               key={city.id}
@@ -1283,7 +1298,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             aria-pressed={showZoneLabel}
             className="col-span-2 min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-500 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 md:hidden"
           >
-            {showZoneLabel ? 'Ocultar nombre de la zona en el mapa' : 'Mostrar nombre de la zona'}
+            {t(showZoneLabel ? 'Ocultar nombre de la zona en el mapa' : 'Mostrar nombre de la zona')}
           </button>
         </div>
       </div>
@@ -1291,7 +1306,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       {/* Main Map Viewport with Lateral Severity Bar */}
       {selectedCity.id !== 'bogota' && (
         <div className="mx-3 mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-medium text-amber-950 shadow-sm break-words [overflow-wrap:anywhere] dark:border-amber-700 dark:bg-amber-950/70 dark:text-amber-100 sm:mx-4">
-          Vista geográfica de {selectedCity.name}. El pronóstico horario está disponible para el lugar que busques; los polígonos y datos de estaciones incluidos en el mapa cubren únicamente sectores de Bogotá y Cundinamarca.
+          {t('Vista geográfica de')} {selectedCity.name}. {t('El pronóstico horario está disponible para el lugar que busques; los polígonos y datos de estaciones incluidos en el mapa cubren únicamente sectores de Bogotá y Cundinamarca.')}
         </div>
       )}
       {baseMapNotice && (
@@ -1302,7 +1317,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
       <div className="flex flex-col gap-2 border-b border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900 sm:flex-row sm:items-start">
         <form onSubmit={(event) => void searchPlace(event)} className="flex min-w-0 flex-1 gap-2">
-          <label htmlFor="map-place-search" className="sr-only">Buscar un lugar o dirección en Bogotá o Cundinamarca</label>
+          <label htmlFor="map-place-search" className="sr-only">{t('Buscar un lugar o dirección en Bogotá o Cundinamarca')}</label>
           <input
             id="map-place-search"
             type="search"
@@ -1311,7 +1326,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               setPlaceQuery(event.target.value);
               if (placeSearchError) setPlaceSearchError('');
             }}
-            placeholder="Buscar lugar en Bogotá o Cundinamarca"
+            placeholder={t('Buscar lugar en Bogotá o Cundinamarca')}
             maxLength={200}
             className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-700 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-400"
           />
@@ -1323,7 +1338,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             {isSearchingPlace
               ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
               : <Search className="h-4 w-4" aria-hidden="true" />}
-            <span>Buscar</span>
+            <span>{t('Buscar')}</span>
           </button>
         </form>
         {canUseUserLocation && (
@@ -1336,11 +1351,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             {isRequestingUserLocation
               ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
               : <LocateFixed className="h-4 w-4" aria-hidden="true" />}
-            <span>{userLocation ? 'Actualizar mi ubicación' : 'Ubicarme con GPS'}</span>
+            <span>{t(userLocation ? 'Actualizar mi ubicación' : 'Ubicarme con GPS')}</span>
           </button>
         )}
         <p className="sr-only" aria-live="polite">
-          {placeSearchError || (canUseUserLocation ? userLocationError ?? '' : '')}
+          {t(placeSearchError || (canUseUserLocation ? userLocationError ?? '' : ''))}
         </p>
       </div>
       {(placeSearchError || (canUseUserLocation && userLocationError)) && (
@@ -1348,16 +1363,16 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           role="status"
           className="border-b border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200 sm:px-4"
         >
-          {placeSearchError || userLocationError}
+          {t(placeSearchError || userLocationError || '')}
         </p>
       )}
       <p className="px-3 py-1 text-[11px] text-slate-500 dark:text-slate-400">
-        Búsqueda geográfica limitada a Bogotá y Cundinamarca · © OpenStreetMap contributors.
+        {t('Búsqueda geográfica limitada a Bogotá y Cundinamarca · © OpenStreetMap contributors.')}
       </p>
       {placeResults.length > 0 && (
         <div className="space-y-2 border-b border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800">
           <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            Elige el resultado que corresponde a tu búsqueda:
+            {t('Elige el resultado que corresponde a tu búsqueda:')}
           </p>
           <ul className="grid gap-2 sm:grid-cols-2">
             {placeResults.map((place) => (
@@ -1381,7 +1396,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         <section
           className="border-b border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"
           aria-live="polite"
-          aria-label="Calidad del aire estimada para el lugar buscado"
+          aria-label={t('Calidad del aire estimada para el lugar buscado')}
         >
           <h3 className="font-semibold text-slate-900 dark:text-slate-100">
             Aire estimado cerca de: {selectedPlace.displayName}
@@ -1389,7 +1404,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           {isLoadingPlaceReading && (
             <p className="mt-2 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
               <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-              Consultando el modelo atmosférico para las coordenadas del lugar…
+              {t('Consultando el modelo atmosférico para las coordenadas del lugar…')}
             </p>
           )}
           {placeReadingError && (
@@ -1414,16 +1429,16 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                 </strong>
               </span>
               <span>PM2.5: <strong>{selectedPlaceHourlyReading.pm2_5?.toFixed(1) ?? '—'} µg/m³</strong></span>
-              <span>Hora del modelo: <strong>{selectedPlaceHourlyReading.time.replace('T', ' ')} COT</strong></span>
+              <span>{t('Hora del modelo')}: <strong>{selectedPlaceHourlyReading.time.replace('T', ' ')} COT</strong></span>
             </div>
           )}
           {!isLoadingPlaceReading && !selectedPlaceHourlyReading && !placeReadingError && (
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-              No hay una estimación horaria disponible para las {String(selectedHour).padStart(2, '0')}:00.
+              {t('No hay una estimación horaria disponible para las')} {String(selectedHour).padStart(2, '0')}:00.
             </p>
           )}
           <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-            Serie horaria basada en el pronóstico del modelo atmosférico Open-Meteo/CAMS para este punto; no es una medición directa de una estación. Permite buscar ubicaciones de Bogotá y Cundinamarca y delimitar automáticamente una zona de referencia.
+            {t('Serie horaria basada en el pronóstico del modelo atmosférico Open-Meteo/CAMS para este punto; no es una medición directa de una estación. Permite buscar ubicaciones de Bogotá y Cundinamarca y delimitar automáticamente una zona de referencia.')}
           </p>
         </section>
       )}
@@ -1433,7 +1448,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           ref={mapElementRef}
           className="relative z-0 h-full w-full flex-1"
           role="application"
-          aria-label={userLocation ? 'Mapa centrado en tu ubicación GPS' : `Mapa de ${selectedCity.name}${selectedCity.id === 'bogota' ? ' y Cundinamarca' : ''}`}
+          aria-label={userLocation ? t('Mapa centrado en tu ubicación GPS') : `${t('Mapa de')} ${selectedCity.name}${selectedCity.id === 'bogota' ? ` ${t('y Cundinamarca')}` : ''}`}
         />
 
         {/* LATERAL SEVERITY BAR (Barra en el lado lateral solicitada) */}
@@ -1441,20 +1456,20 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           className={`absolute inset-x-0 bottom-0 z-[600] flex max-h-[72%] w-full flex-col overflow-hidden rounded-t-2xl border-t border-[#CBD5E1] bg-white/95 shadow-xl backdrop-blur-md transition-transform duration-300 dark:border-[#334155] dark:bg-[#0F172A]/95 md:inset-auto md:right-0 md:top-0 md:h-full md:w-88 md:max-h-none md:rounded-none md:border-l md:border-t-0 ${
             sidebarOpen ? 'translate-y-0 md:translate-x-0' : 'translate-y-full md:translate-x-full md:hidden'
           }`}
-          aria-label="Barra de severidad y gravedad de la contaminación del aire"
+          aria-label={t('Barra de severidad y gravedad de la contaminación del aire')}
         >
           {/* Header of Lateral Severity Bar */}
           <div className="p-4 border-b border-[#E2E8F0] dark:border-[#334155] flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Activity className="w-4 h-4 text-slate-700 dark:text-slate-300" />
               <h3 className="font-mono text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                Nivel de Gravedad del Aire
+                {t('Nivel de Gravedad del Aire')}
               </h3>
             </div>
             <button
               onClick={() => setSidebarOpen(false)}
               className="min-h-10 min-w-10 p-2 text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-md md:hidden"
-              aria-label="Cerrar barra lateral"
+              aria-label={t('Cerrar barra lateral')}
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -1465,7 +1480,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             <div className="bg-[#F8FAFC] dark:bg-[#1E293B] p-3.5 rounded-xl border border-[#E2E8F0] dark:border-[#334155]">
               <div className="flex items-baseline justify-between mb-2">
                 <span className="text-[11px] font-mono uppercase text-slate-500 dark:text-slate-400 font-semibold">
-                  Semáforo Atmosférico
+                  {t('Semáforo Atmosférico')}
                 </span>
                 <span
                   className="font-mono text-xs font-bold px-2 py-0.5 rounded text-white"
@@ -1497,15 +1512,15 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                       backgroundColor: currentZoneSev.fillColor
                     }}
                     role="img"
-                    aria-label={`Indicador ${currentZoneIca} AQI, categoría ${currentZoneSev.label}`}
+                    aria-label={`${t('Indicador')} ${currentZoneIca} AQI, ${t('categoría')} ${t(currentZoneSev.label)}`}
                   />
                 </div>
 
                 <div className="flex justify-between text-[10px] font-mono text-slate-400 dark:text-slate-500 px-0.5">
-                  <span>0 Buena</span>
+                  <span>0 {t('Buena')}</span>
                   <span>100</span>
                   <span>150</span>
-                  <span>200 Dañina</span>
+                  <span>200 {t('Dañina')}</span>
                   <span>250+</span>
                 </div>
               </div>
@@ -1514,26 +1529,26 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60 flex items-center justify-between">
                 <div>
                   <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase">
-                    Índice Calculado ({String(selectedHour).padStart(2, '0')}:00 COT):
+                    {t('Índice Calculado')} ({String(selectedHour).padStart(2, '0')}:00 COT):
                   </span>
                   <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white">
                     {currentZoneIca}{' '}
-                    <span className="text-xs font-normal text-slate-500">ICA</span>
+                    <span className="text-xs font-normal text-slate-500">{t('ICA')}</span>
                   </div>
                 </div>
 
                 <div className="text-right">
                   <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase">
-                    Riesgo Sanitario:
+                    {t('Riesgo Sanitario:')}
                   </span>
                   <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     {currentZoneIca <= 50
-                      ? 'Sin riesgo'
+                      ? t('Sin riesgo')
                       : currentZoneIca <= 100
-                      ? 'Bajo / Normal'
+                      ? t('Bajo / Normal')
                       : currentZoneIca <= 150
-                      ? 'Moderado (Sensibles)'
-                      : 'Alerta Alta'}
+                      ? t('Moderado (Sensibles)')
+                      : t('Alerta Alta')}
                   </div>
                 </div>
               </div>
@@ -1542,13 +1557,13 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             {userLocation && !selectedPlace && (
               <section
                 className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-700 dark:bg-slate-900"
-                aria-label="Estimación de contaminantes para tu ubicación"
+                aria-label={t('Estimación de contaminantes para tu ubicación')}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">Tu ubicación · {String(selectedHour).padStart(2, '0')}:00</h4>
+                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">{t('Tu ubicación')} · {String(selectedHour).padStart(2, '0')}:00</h4>
                     <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300">
-                      Tráfico estimado: {locationTrafficEstimate?.trafficLevel ?? 'sin datos'}
+                      {t('Tráfico estimado:')} {t(locationTrafficEstimate?.trafficLevel ?? 'sin datos')}
                     </p>
                   </div>
                   {displayedLocationReading?.us_aqi != null && (
@@ -1576,11 +1591,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                   ))}
                 </div>
                 <p className="mt-3 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
-                  Base Open-Meteo/CAMS con ajuste horario ilustrativo según {locationTrafficEstimate?.trafficProfile ?? 'un perfil regional'}.
-                  No se consulta el tráfico en vivo ni son mediciones directas.
+                  {t('Base Open-Meteo/CAMS con ajuste horario ilustrativo según')} {t(locationTrafficEstimate?.trafficProfile ?? 'un perfil regional')}.
+                  {' '}{t('No se consulta el tráfico en vivo ni son mediciones directas.')}
                 </p>
                 <p className="mt-2 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
-                  El tráfico influye sobre todo en PM2.5, PM10, NO₂ y CO; el O₃ sigue un patrón diurno y el SO₂ recibe un ajuste menor.
+                  {t('El tráfico influye sobre todo en PM2.5, PM10, NO₂ y CO; el O₃ sigue un patrón diurno y el SO₂ recibe un ajuste menor.')}
                 </p>
               </section>
             )}
@@ -1592,25 +1607,25 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                   <div>
                     <div className="flex items-center gap-1.5 text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase">
                       <MapPin className="w-3 h-3 text-slate-700 dark:text-slate-300" />
-                      <span>{activeZone.id === 'dynamic-location' ? 'Zona GPS aproximada' : 'Zona delimitada'}</span>
+                      <span>{t(activeZone.id === 'dynamic-location' ? 'Zona GPS aproximada' : 'Zona delimitada')}</span>
                     </div>
                     <h4 className="font-bold text-sm text-slate-900 dark:text-white mt-0.5">
-                      {activeZone.name}
+                      {activeZone.id === 'dynamic-location' ? t(activeZone.name) : activeZone.name}
                     </h4>
                   </div>
                   <span className="text-[10px] font-mono px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded font-semibold">
-                    {activeZone.id === 'dynamic-location' ? 'GPS' : activeZone.type}
+                    {activeZone.id === 'dynamic-location' ? 'GPS' : t(activeZone.type)}
                   </span>
                 </div>
 
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {activeZone.description}
+                  {t(activeZone.description)}
                 </p>
 
                 {/* Specific Health Advisory for this zone and hour */}
                 <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
                   <HeartPulse className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <span className="leading-snug">{activeZone.healthAdvice}</span>
+                  <span className="leading-snug">{t(activeZone.healthAdvice)}</span>
                 </div>
               </div>
             )}
@@ -1618,7 +1633,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             {/* Micro Selector: Delimited Zones List */}
             <div className="space-y-1.5">
               <span className="text-[11px] font-mono uppercase text-slate-500 dark:text-slate-400 font-semibold block">
-                Zonas Monitoreadas en la Cuenca:
+                {t('Zonas Monitoreadas en la Cuenca:')}
               </span>
               <div className="grid grid-cols-1 gap-1 max-h-48 overflow-y-auto pr-1">
                 {DELIMITED_ZONES.map(zone => {
@@ -1664,17 +1679,17 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               className="shrink-0 rounded px-2 py-1 text-xs font-bold text-white"
               style={{ backgroundColor: currentZoneSev.fillColor }}
             >
-              ICA {currentZoneIca}
+              {t('ICA')} {currentZoneIca}
             </span>
           </div>
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
             className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-mono font-bold uppercase tracking-wide text-white dark:bg-slate-100 dark:text-slate-900"
-            aria-label="Abrir detalle del mapa"
+            aria-label={t('Abrir detalle del mapa')}
           >
             <ShieldAlert className="h-4 w-4" />
-            Ver detalle del mapa
+            {t('Ver detalle del mapa')}
           </button>
         </div>
       )}
@@ -1695,11 +1710,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                 : 'bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100'
             }`}
             aria-label={isPlaying
-              ? 'Pausar recorrido horario'
-              : selectedPlace ? 'Reproducir pronóstico horario' : 'Reproducir curva orientativa de 24 horas'}
+              ? t('Pausar recorrido horario')
+              : selectedPlace ? t('Reproducir pronóstico horario') : t('Reproducir curva orientativa de 24 horas')}
           >
             {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-            <span>{isPlaying ? 'Pausar' : <><span className="sm:hidden">24 h</span><span className="hidden sm:inline">Reproducir 24 h</span></>}</span>
+            <span>{isPlaying ? t('Pausar') : <><span className="sm:hidden">24 h</span><span className="hidden sm:inline">{t('Reproducir 24 h')}</span></>}</span>
           </button>
 
           <button
@@ -1708,8 +1723,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               setSelectedHour(11);
             }}
             className="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
-            title="Volver a las 11:00"
-            aria-label="Volver a las 11:00"
+            title={t('Volver a las 11:00')}
+            aria-label={t('Volver a las 11:00')}
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -1725,15 +1740,15 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         {/* 24-Hour Interactive Slider */}
         <div className="flex-1 max-w-xl flex flex-col gap-1.5">
           <div className="grid grid-cols-2 gap-1 text-[9px] sm:flex sm:items-center sm:justify-between sm:gap-2 sm:text-[11px] font-mono text-slate-600 dark:text-slate-300">
-            <span>00:00 <span className="hidden sm:inline">(Noche)</span></span>
+            <span>00:00 <span className="hidden sm:inline">({t('Noche')})</span></span>
             <span className="col-span-2 row-start-2 text-center text-[10px] sm:order-none sm:text-xs font-bold text-slate-900 dark:text-white">
               {selectedPlace
-                ? 'Pronóstico CAMS del lugar y ajuste horario orientativo en estaciones'
+                ? t('Pronóstico CAMS del lugar y ajuste horario orientativo en estaciones')
                 : userLocation
-                ? 'Ubicación y estaciones: estimación horaria de tráfico; no hay tráfico en vivo'
-                : 'Estaciones y zonas: simulación horaria orientativa; no son mediciones'}
+                ? t('Ubicación y estaciones: estimación horaria de tráfico; no hay tráfico en vivo')
+                : t('Estaciones y zonas: simulación horaria orientativa; no son mediciones')}
             </span>
-            <span className="text-right">23:00 <span className="hidden sm:inline">(Medianoche)</span></span>
+            <span className="text-right">23:00 <span className="hidden sm:inline">({t('Medianoche')})</span></span>
           </div>
 
           <input
@@ -1747,15 +1762,15 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               if (isPlaying) setIsPlaying(false);
             }}
             aria-label={selectedPlace
-              ? 'Seleccionar hora del pronóstico del lugar buscado'
+              ? t('Seleccionar hora del pronóstico del lugar buscado')
               : userLocation
-              ? 'Seleccionar hora de la simulación orientativa de contaminación en tu ubicación'
-              : 'Seleccionar hora de la curva orientativa de contaminación'}
+              ? t('Seleccionar hora de la simulación orientativa de contaminación en tu ubicación')
+              : t('Seleccionar hora de la curva orientativa de contaminación')}
             aria-valuetext={selectedPlace
-              ? `${String(selectedHour).padStart(2, '0')}:00 COT, pronóstico CAMS y ajuste horario ilustrativo en estaciones`
+              ? `${String(selectedHour).padStart(2, '0')}:00 COT, ${t('pronóstico CAMS y ajuste horario ilustrativo en estaciones')}`
               : userLocation
-              ? `${String(selectedHour).padStart(2, '0')}:00 COT, estimación de ubicación y estaciones con perfil horario de tráfico`
-              : `${String(selectedHour).padStart(2, '0')}:00 COT, simulación horaria orientativa de estaciones y zonas`}
+              ? `${String(selectedHour).padStart(2, '0')}:00 COT, ${t('estimación de ubicación y estaciones con perfil horario de tráfico')}`
+              : `${String(selectedHour).padStart(2, '0')}:00 COT, ${t('simulación horaria orientativa de estaciones y zonas')}`}
             className={`h-2 w-full cursor-pointer rounded-lg bg-slate-200 dark:bg-slate-700 ${
               citizenMode ? 'accent-blue-800 dark:accent-blue-300' : 'accent-slate-900 dark:accent-sky-400'
             }`}

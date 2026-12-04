@@ -24,6 +24,7 @@ import {
 import type { UserLocation } from './data/userLocation';
 import { applyStationOverrides, EMPTY_SITE_CONFIG, fetchSiteConfig, SiteConfig } from './data/siteConfig';
 import type { AssistantMapSelection, MapPlace } from './data/mapPlace';
+import { useLanguage } from './i18n';
 
 const OverviewTab = lazy(
   () => import('./components/OverviewTab').then((module) => ({ default: module.OverviewTab }))
@@ -77,6 +78,7 @@ const getTabFromPath = (): AppTab => {
 };
 
 export default function App() {
+  const { language, t } = useLanguage();
   const [showAdminPanel, setShowAdminPanel] = useState<boolean>(() => window.location.pathname === '/administracion');
 
   const [activeTab, setActiveTab] = useState<AppTab>(getTabFromPath);
@@ -540,7 +542,7 @@ export default function App() {
   // Voice Readout for Accessibility (Web Speech API)
   const handleSpeakSummary = useCallback(() => {
     if (!('speechSynthesis' in window)) {
-      alert('Tu navegador no soporta síntesis de voz.');
+      alert(t('Tu navegador no soporta síntesis de voz.'));
       return;
     }
 
@@ -552,17 +554,18 @@ export default function App() {
 
     window.speechSynthesis.cancel();
 
-    const textToSpeak =
-      'Resumen de las estimaciones de calidad del aire disponibles para Bogotá y Cundinamarca. Consulta el mapa y las estaciones para revisar los datos por ubicación. Los valores de Open-Meteo/CAMS son estimaciones del modelo y no lecturas directas de sensores.';
+    const textToSpeak = t(
+      'Resumen de las estimaciones de calidad del aire disponibles para Bogotá y Cundinamarca. Consulta el mapa y las estaciones para revisar los datos por ubicación. Los valores de Open-Meteo/CAMS son estimaciones del modelo y no lecturas directas de sensores.'
+    );
 
     const utterance = new SpeechSynthesisUtterance(textToSpeak);
-    utterance.lang = 'es-CO';
+    utterance.lang = language === 'en' ? 'en-US' : 'es-CO';
     utterance.rate = 0.95;
 
     const voices = window.speechSynthesis.getVoices();
-    const spanishVoice = voices.find(v => v.lang.startsWith('es'));
-    if (spanishVoice) {
-      utterance.voice = spanishVoice;
+    const preferredVoice = voices.find((voice) => voice.lang.toLowerCase().startsWith(language));
+    if (preferredVoice) {
+      utterance.voice = preferredVoice;
     }
 
     utterance.onstart = () => setIsSpeaking(true);
@@ -570,7 +573,7 @@ export default function App() {
     utterance.onerror = () => setIsSpeaking(false);
 
     window.speechSynthesis.speak(utterance);
-  }, [isSpeaking]);
+  }, [isSpeaking, language, t]);
 
   const updateAccessibility = (newSettings: Partial<AccessibilitySettings>) => {
     if (
@@ -604,7 +607,7 @@ export default function App() {
   if (!authResolved) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-50 text-sm font-medium text-slate-600 dark:bg-slate-950 dark:text-slate-300">
-        Verificando la sesión…
+        {t('Verificando la sesión…')}
       </main>
     );
   }
@@ -747,7 +750,7 @@ export default function App() {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-black focus:text-white focus:rounded focus:outline-none"
       >
-        Saltar al contenido principal
+        {t('Saltar al contenido principal')}
       </a>
 
       {/* Top Header */}
@@ -775,12 +778,12 @@ export default function App() {
           className="page-transition max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6"
         >
           {showAdminPanel && !authResolved && (
-            <p role="status" className="py-12 text-center text-slate-600 dark:text-slate-300">Verificando permisos administrativos…</p>
+            <p role="status" className="py-12 text-center text-slate-600 dark:text-slate-300">{t('Verificando permisos administrativos…')}</p>
           )}
           <Suspense
             fallback={
               <p role="status" className="py-12 text-center text-slate-600 dark:text-slate-300">
-                Cargando vista…
+                {t('Cargando vista…')}
               </p>
             }
           >

@@ -3,6 +3,7 @@ import { X, Bell, Download, ShieldCheck, AlertTriangle, FileSpreadsheet, Check, 
 import type { Station } from '../data/airQualityData';
 import type { AirQualityThresholds, SiteNotice } from '../data/siteConfig';
 import type { LiveAirReadings } from '../data/liveAirQuality';
+import { useLanguage } from '../i18n';
 
 interface AlertSubscription {
   stationId: string;
@@ -28,6 +29,7 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
   thresholds,
   notices
 }) => {
+  const { t } = useLanguage();
   const [selectedStation, setSelectedStation] = useState(stations[0]?.id ?? '');
   const [threshold, setThreshold] = useState(String(thresholds.sensitive));
   const [subscription, setSubscription] = useState<AlertSubscription | null>(null);
@@ -82,11 +84,11 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
 
     const station = stations.find((item) => item.id === subscription.stationId);
     try {
-      new Notification('AIREA • Alerta de calidad del aire', {
-        body: `${station?.name ?? subscription.stationId}: US AQI estimado ${Math.round(reading)}, por encima del umbral ${subscription.threshold}.`
+      new Notification(t('AIREA • Alerta de calidad del aire'), {
+        body: `${station?.name ?? subscription.stationId}: ${t('US AQI estimado')} ${Math.round(reading)}, ${t('por encima del umbral')} ${subscription.threshold}.`
       });
       lastNotifiedAlertRef.current = alertKey;
-      setAlertMessage('Se envió una notificación porque la estimación superó el umbral.');
+      setAlertMessage(t('Se envió una notificación porque la estimación superó el umbral.'));
     } catch (error) {
       console.error('No se pudo enviar la alerta de calidad del aire.', error);
       setAlertError('No se pudo enviar la notificación. Revisa los permisos del navegador.');
@@ -163,7 +165,7 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
     const station = stations.find((item) => item.id === selectedStation);
     try {
       new Notification('AIREA • Notificación de prueba', {
-        body: `Las notificaciones están activas para ${station?.name ?? 'la estación seleccionada'} con umbral ${threshold}.`
+        body: `${t('Las notificaciones están activas para')} ${station?.name ?? t('la estación seleccionada')} ${t('con umbral')} ${threshold}.`
       });
       setTestAlertSent(true);
       setAlertMessage('Notificación de prueba enviada al navegador.');
@@ -188,17 +190,17 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
             <Bell className="w-5 h-5 text-black" />
             <div>
               <h2 id="alerts-modal-title" className="text-base font-bold text-black font-sans">
-                Alertas Activas & Datos Abiertos
+                  {t('Alertas Activas & Datos Abiertos')}
               </h2>
               <p className="text-xs text-[#515F74] font-mono">
-                Red Metropolitana RMCAB • Protocolos MinAmbiente & OMS
+                {t('Red Metropolitana RMCAB • Protocolos MinAmbiente & OMS')}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
             className="p-1.5 rounded-lg text-[#515F74] hover:text-black hover:bg-[#E2E8F0] transition-colors"
-            aria-label="Cerrar modal"
+            aria-label={t('Cerrar modal')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -210,7 +212,7 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
             <div className="space-y-3" aria-live="polite">
               {notices.length === 0 ? (
                 <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
-                  No hay avisos publicados actualmente.
+                  {t('No hay avisos publicados actualmente.')}
                 </p>
               ) : notices.map((notice) => {
                 const style = notice.severity === 'critical'
@@ -235,17 +237,17 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
           {/* Browser notification subscription */}
           <div className="bg-white rounded-xl p-5 border border-[#DEE2E6] shadow-sm">
             <h3 className="font-bold text-sm text-black mb-1 font-sans">
-              Configurar Alertas Tempranas en tu Zona
+              {t('Configurar Alertas Tempranas en tu Zona')}
             </h3>
             <p className="text-xs text-[#515F74] mb-4">
-              Selecciona una estación y un umbral. AIREA enviará una notificación del navegador cuando la estimación supere ese valor mientras el sitio esté abierto.
+              {t('Selecciona una estación y un umbral. AIREA enviará una notificación del navegador cuando la estimación supere ese valor mientras el sitio esté abierto.')}
             </p>
 
             <form onSubmit={(event) => void handleSubscribe(event)} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-[10px] uppercase font-mono text-[#515F74] block mb-1 font-bold">
-                    Estación de Monitoreo
+                    {t('Estación de Monitoreo')}
                   </label>
                   <select
                     value={selectedStation}
@@ -262,33 +264,33 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
 
                 <div>
                   <label className="text-[10px] uppercase font-mono text-[#515F74] block mb-1 font-bold">
-                    Umbral de Aviso (ICA)
+                    {t('Umbral de Aviso (ICA)')}
                   </label>
                   <select
                     value={threshold}
                     onChange={(e) => setThreshold(e.target.value)}
                     className="w-full bg-[#F8F9FA] p-2 rounded-lg border border-[#DEE2E6] text-xs font-mono text-black focus:outline-none focus:border-black"
                   >
-                    <option value={thresholds.moderate}>Mayor a {thresholds.moderate} (Moderado)</option>
-                    <option value={thresholds.sensitive}>Mayor a {thresholds.sensitive} (Grupos sensibles)</option>
-                    <option value={thresholds.high}>Mayor a {thresholds.high} (Alto)</option>
+                    <option value={thresholds.moderate}>{t('Mayor a')} {thresholds.moderate} ({t('Moderado')})</option>
+                    <option value={thresholds.sensitive}>{t('Mayor a')} {thresholds.sensitive} ({t('Grupos sensibles')})</option>
+                    <option value={thresholds.high}>{t('Mayor a')} {thresholds.high} ({t('Alto')})</option>
                   </select>
                 </div>
               </div>
 
               <p className="text-xs text-slate-600">
-                Permiso de notificaciones: {
+                {t('Permiso de notificaciones:')} {
                   notificationPermission === 'unsupported'
-                    ? 'no compatible con este navegador'
+                    ? t('no compatible con este navegador')
                     : notificationPermission === 'granted'
-                      ? 'concedido'
+                      ? t('concedido')
                       : notificationPermission === 'denied'
-                        ? 'bloqueado en el navegador'
-                        : 'pendiente'
+                        ? t('bloqueado en el navegador')
+                        : t('pendiente')
                 }
               </p>
-              {alertError && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-xs font-medium text-red-900">{alertError}</p>}
-              {alertMessage && <p role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-xs font-medium text-emerald-900">{alertMessage}</p>}
+              {alertError && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-xs font-medium text-red-900">{t(alertError)}</p>}
+              {alertMessage && <p role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-xs font-medium text-emerald-900">{t(alertMessage)}</p>}
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <button
@@ -296,7 +298,7 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
                   className="px-4 py-2 rounded-lg bg-black text-white hover:bg-[#1E293B] font-mono text-xs uppercase font-bold transition-colors flex items-center gap-1.5"
                 >
                   {subscription ? <Check className="w-4 h-4 text-emerald-400" /> : <ShieldCheck className="w-4 h-4" />}
-                  <span>{subscription ? 'Guardar alertas' : 'Activar alertas'}</span>
+                  <span>{t(subscription ? 'Guardar alertas' : 'Activar alertas')}</span>
                 </button>
                 {subscription && (
                   <button
@@ -304,7 +306,7 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
                     onClick={handleUnsubscribe}
                     className="px-3.5 py-2 rounded-lg border border-[#DEE2E6] font-mono text-xs uppercase text-black font-semibold transition-colors hover:bg-[#F8F9FA]"
                   >
-                    Desactivar alertas
+                    {t('Desactivar alertas')}
                   </button>
                 )}
 
@@ -314,7 +316,7 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
                   className="px-3.5 py-2 rounded-lg bg-[#F8F9FA] hover:bg-[#E2E8F0] border border-[#DEE2E6] font-mono text-xs uppercase text-black font-semibold transition-colors flex items-center gap-1.5"
                 >
                   <Send className="w-3.5 h-3.5 text-black" />
-                  <span>{testAlertSent ? 'Notificación enviada' : 'Probar notificación'}</span>
+                  <span>{t(testAlertSent ? 'Notificación enviada' : 'Probar notificación')}</span>
                 </button>
               </div>
             </form>
@@ -323,15 +325,15 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
           {/* Official Standards Comparison Table */}
           <div className="bg-[#F8F9FA] rounded-xl p-4 border border-[#DEE2E6]">
             <h3 className="font-bold text-xs uppercase font-mono text-[#515F74] mb-2">
-              Límites Máximos Permisibles: Colombia vs OMS
+              {t('Límites Máximos Permisibles: Colombia vs OMS')}
             </h3>
             <div className="overflow-x-auto text-xs font-mono">
               <table className="w-full text-left">
                 <thead>
                   <tr className="border-b border-[#DEE2E6] text-[#515F74]">
-                    <th className="py-2">Contaminante</th>
-                    <th className="py-2">Norma Colombia (Res. 2254)</th>
-                    <th className="py-2">Guía Global OMS (2021)</th>
+                    <th className="py-2">{t('Contaminante')}</th>
+                    <th className="py-2">{t('Norma Colombia (Res. 2254)')}</th>
+                    <th className="py-2">{t('Guía Global OMS (2021)')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DEE2E6] text-black">
@@ -362,7 +364,7 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
             onClick={onClose}
             className="px-4 py-2 rounded-lg bg-black text-white hover:bg-[#1E293B] font-mono text-xs uppercase tracking-wider font-semibold transition-colors"
           >
-            Entendido
+            {t('Entendido')}
           </button>
         </div>
       </div>

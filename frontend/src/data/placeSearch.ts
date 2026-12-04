@@ -2,9 +2,9 @@ import type { MapPlace } from './mapPlace';
 
 let lastPlaceSearchAt = 0;
 
-const MAP_INTENT = /\b(?:ub[ií]ca(?:r|me)?|b[uú]sca(?:r|me)?|encuentra|encontrar|localiza(?:r|me)?|ll[eé]vame|d[oó]nde\s+(?:queda|est[aá]|se encuentra)|mu[eé]strame\s+en\s+el\s+mapa|ver\s+en\s+el\s+mapa|c[oó]mo\s+(?:llego|llegar)\s+a)(?=$|[\s,?.!])/i;
-const SHOW_ON_MAP_INTENT = /\b(?:mu[eé]strame|muestra|mostrarme|ver|ub[ií]ca|b[uú]sca)\s+(.+?)\s+en\s+(?:el\s+)?mapa\b/i;
-const PLACE_FILLER = /^(?:(?:oye|por favor|me puedes ayudar a|puedes ayudarme a|ay[uú]dame a|necesito que me|quiero que me|quiero|quisiera|podr[ií]as)\s+)+/i;
+const MAP_INTENT = /\b(?:ub[ií]ca(?:r|me)?|b[uú]sca(?:r|me)?|encuentra|encontrar|localiza(?:r|me)?|ll[eé]vame|d[oó]nde\s+(?:queda|est[aá]|se encuentra)|mu[eé]strame\s+en\s+el\s+mapa|ver\s+en\s+el\s+mapa|c[oó]mo\s+(?:llego|llegar)\s+a|find|locate|show\s+me|search\s+for|look\s+up|where\s+is|how\s+do\s+i\s+get\s+to)(?=$|[\s,?.!])/i;
+const SHOW_ON_MAP_INTENT = /\b(?:mu[eé]strame|muestra|mostrarme|ver|ub[ií]ca|b[uú]sca|show\s+me|find|locate|search\s+for|look\s+up)\s+(.+?)\s+(?:en\s+(?:el\s+)?mapa|on\s+the\s+map)\b/i;
+const PLACE_FILLER = /^(?:(?:oye|por favor|me puedes ayudar a|puedes ayudarme a|ay[uú]dame a|necesito que me|quiero que me|quiero|quisiera|podr[ií]as|please|can you help me find|can you|find|locate|show me|search for|look up|take me to)\s+)+/i;
 
 export function normalizeMapPlaceQuery(query: string): string {
   return query
@@ -24,7 +24,7 @@ export function getMapPlaceQuery(message: string): string | null {
       bareQuery.length >= 2
       && bareQuery.length <= 100
       && !/[?¿]/.test(message)
-      && !/\b(?:hola|gracias|cómo|como|qué|que|por qué|porque|explica|ayuda|aire|estación|estaciones|pronóstico|salud|accesibilidad|recomendaciones)\b/i.test(bareQuery)
+      && !/\b(?:hola|gracias|cómo|como|qué|que|por qué|porque|explica|ayuda|aire|estación|estaciones|pronóstico|salud|accesibilidad|recomendaciones|hello|thanks|how|what|why|explain|help|air|station|forecast|health|accessibility|recommendations)\b/i.test(bareQuery)
     );
     return looksLikePlace ? normalizeMapPlaceQuery(bareQuery) : null;
   }
@@ -35,11 +35,11 @@ export function getMapPlaceQuery(message: string): string | null {
   query = query
     .replace(/^[\s,.:;¿¡"'`-]+/, '')
     .replace(/[\s?¿!¡.,;:]+$/g, '')
-    .replace(/\s+(?:en|dentro del)\s+(?:el\s+)?mapa$/i, '')
+    .replace(/\s+(?:(?:en|dentro del)\s+(?:el\s+)?mapa|on\s+the\s+map)$/i, '')
     .replace(PLACE_FILLER, '')
     .trim();
 
-  if (/^(?:sitio|lugar|ubicaci[oó]n|direcci[oó]n|mapa|algo)\b/i.test(query)) {
+  if (/^(?:sitio|lugar|ubicaci[oó]n|direcci[oó]n|mapa|algo|a place|a location|somewhere|a map location)\b/i.test(query)) {
     return null;
   }
   if (query.length < 2) return null;
@@ -52,10 +52,13 @@ export function isMapPlaceRequest(message: string): boolean {
 
 export async function searchPlaces(
   query: string,
-  options: { signal?: AbortSignal } = {}
+  options: { signal?: AbortSignal; language?: 'es' | 'en' } = {}
 ): Promise<MapPlace[]> {
+  const isEnglish = options.language === 'en';
   if (Date.now() - lastPlaceSearchAt < 1000) {
-    throw new Error('Espera un momento antes de volver a buscar un lugar.');
+    throw new Error(isEnglish
+      ? 'Please wait a moment before searching for another place.'
+      : 'Espera un momento antes de volver a buscar un lugar.');
   }
   lastPlaceSearchAt = Date.now();
 
@@ -64,7 +67,7 @@ export async function searchPlaces(
     format: 'jsonv2',
     limit: '5',
     countrycodes: 'co',
-    'accept-language': 'es',
+    'accept-language': options.language ?? 'es',
     bounded: '1',
     viewbox: '-74.95,5.90,-73.05,3.73'
   });
@@ -73,7 +76,9 @@ export async function searchPlaces(
     signal: options.signal
   });
   if (!response.ok) {
-    throw new Error('El servicio de búsqueda de lugares no está disponible. Inténtalo más tarde.');
+    throw new Error(isEnglish
+      ? 'The place search service is unavailable. Please try again later.'
+      : 'El servicio de búsqueda de lugares no está disponible. Inténtalo más tarde.');
   }
 
   const results = await response.json() as Array<{
@@ -83,7 +88,9 @@ export async function searchPlaces(
     type?: string;
   }>;
   if (!Array.isArray(results)) {
-    throw new Error('El servicio de búsqueda devolvió una respuesta no válida.');
+    throw new Error(isEnglish
+      ? 'The place search service returned an invalid response.'
+      : 'El servicio de búsqueda devolvió una respuesta no válida.');
   }
   return results.flatMap((result) => {
     const latitude = Number(result.lat);

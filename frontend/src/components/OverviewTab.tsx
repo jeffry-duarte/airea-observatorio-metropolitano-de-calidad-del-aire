@@ -7,6 +7,7 @@ import { getUsAqiCategory } from '../data/liveAirQuality';
 import type { AirDataStatus, AirQualityMeasurement, LiveAirReadings } from '../data/liveAirQuality';
 import type { UserLocation } from '../data/userLocation';
 import type { AssistantMapSelection } from '../data/mapPlace';
+import { useLanguage } from '../i18n';
 
 interface OverviewTabProps {
   onSelectStation: (stationId: string) => void;
@@ -47,6 +48,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   onRequestUserLocation,
   assistantMapSelection
 }) => {
+  const { t } = useLanguage();
   const [selectedPollutant, setSelectedPollutant] = useState<'pm25' | 'pm10' | 'o3' | 'no2'>('pm25');
   const [hoveredStation, setHoveredStation] = useState<Station | null>(null);
   const [logoutError, setLogoutError] = useState('');
@@ -93,10 +95,10 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
 
   const citizenHelper = 'Estimación horaria del modelo CAMS. No es una medición directa de sensores ni el índice oficial IBOCA.';
   const statusMessage = airDataStatus === 'error'
-    ? sourceTime ? `Último dato disponible: ${sourceTime}` : 'Sin información disponible por ahora.'
+    ? sourceTime ? `${t('Último dato disponible:')} ${sourceTime}` : t('Sin información disponible por ahora.')
     : airDataStatus === 'refreshing'
-      ? 'Actualizando estimaciones...'
-      : sourceTime ? `Actualizado: ${sourceTime}` : 'Consultando estimaciones...';
+      ? t('Actualizando estimaciones...')
+      : sourceTime ? `${t('Actualizado:')} ${sourceTime}` : t('Consultando estimaciones...');
   const overviewMessage = averageUsAqi === null && airDataStatus === 'error'
     ? 'No pudimos obtener una estimación en este momento. Inténtalo de nuevo más tarde.'
     : citizenMode ? citizenHeadline : citizenHelper;
@@ -110,10 +112,10 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         <div className="flex min-w-0 flex-col gap-4">
           <div className="space-y-2">
             <h2 id="telemetry-overview-title" className="text-xl font-bold text-[#111827] dark:text-slate-100 sm:text-2xl">
-              Resumen de calidad del aire
+              {t('Resumen de calidad del aire')}
             </h2>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-[#515F74] dark:text-slate-300">
-              <span className="font-semibold">Bogotá y Cundinamarca</span>
+              <span className="font-semibold">{t('Bogotá y Cundinamarca')}</span>
               <span aria-hidden="true">·</span>
               <span id="live-clock" aria-live="polite">{statusMessage}</span>
               <button
@@ -121,10 +123,10 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 onClick={onRefreshAir}
                 disabled={airDataStatus === 'loading' || airDataStatus === 'refreshing'}
                 className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold text-[#111827] hover:bg-slate-100 disabled:cursor-wait disabled:opacity-50 dark:text-slate-100 dark:hover:bg-slate-800"
-                aria-label="Actualizar estimaciones de calidad del aire"
+                aria-label={t('Actualizar estimaciones de calidad del aire')}
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${airDataStatus === 'refreshing' ? 'animate-spin' : ''}`} />
-                <span>Actualizar</span>
+                <span>{t('Actualizar')}</span>
               </button>
             </div>
           </div>
@@ -133,17 +135,17 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B] dark:text-slate-400">
-                  {citizenMode ? 'Índice estimado' : 'Índice de calidad del aire · US AQI'}
+                  {t(citizenMode ? 'Índice estimado' : 'Índice de calidad del aire · US AQI')}
                 </p>
                 <p className="mt-1 text-sm text-[#515F74] dark:text-slate-300">
-                  Promedio de las zonas consultadas
+                  {t('Promedio de las zonas consultadas')}
                 </p>
               </div>
               <span className="inline-flex items-center gap-2 rounded-full border border-[#DEE2E6] bg-[#F8FAFC] px-3 py-1.5 text-sm font-semibold text-[#111827] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
                 {!citizenMode && colorBlindGlyphs && <span aria-hidden="true">[■]</span>}
                 {averageUsAqi === null
-                  ? airDataStatus === 'error' ? 'Sin dato' : 'Consultando'
-                  : getUsAqiCategory(averageUsAqi)}
+                  ? airDataStatus === 'error' ? t('Sin dato') : t('Consultando')
+                  : t(getUsAqiCategory(averageUsAqi))}
               </span>
             </div>
 
@@ -152,25 +154,25 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 {averageUsAqi === null ? '—' : Math.round(averageUsAqi)}
               </span>
               <span className="pb-1 text-sm font-medium text-[#515F74] dark:text-slate-300">
-                {citizenMode ? 'calidad del aire' : 'US AQI estimado'}
+                {t(citizenMode ? 'calidad del aire' : 'US AQI estimado')}
               </span>
             </div>
 
             <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#45464D] dark:text-slate-300">
-              {overviewMessage}
+              {t(overviewMessage)}
             </p>
           </article>
         </div>
 
         <div
           role="group"
-          aria-label="Promedios estimados de contaminantes"
+          aria-label={t('Promedios estimados de contaminantes')}
           className="rounded-2xl border border-[#DEE2E6] bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-6"
         >
           <div className="mb-4">
-            <h3 className="font-semibold text-[#111827] dark:text-white">Contaminantes estimados</h3>
+            <h3 className="font-semibold text-[#111827] dark:text-white">{t('Contaminantes estimados')}</h3>
             <p className="mt-1 text-xs text-[#64748B] dark:text-slate-400">
-              Concentración promedio · microgramos por metro cúbico (µg/m³)
+              {t('Concentración promedio · microgramos por metro cúbico (µg/m³)')}
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
@@ -192,7 +194,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             ))}
           </div>
           <p className="mt-4 border-t border-[#E8ECF1] pt-3 text-xs leading-relaxed text-[#64748B] dark:border-slate-700 dark:text-slate-400">
-            Son estimaciones del modelo CAMS; no son mediciones directas ni el índice oficial IBOCA.
+            {t('Son estimaciones del modelo CAMS; no son mediciones directas ni el índice oficial IBOCA.')}
           </p>
         </div>
       </section>
@@ -205,14 +207,14 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-amber-600"></span>
                 <span className="font-mono text-[10px] uppercase text-[#515F74] font-bold tracking-widest">
-                  PORTAL CIUDADANO
+                  {t('PORTAL CIUDADANO')}
                 </span>
               </div>
               <h2 id="citizen-portal-title" className="text-lg sm:text-xl font-bold text-black font-sans">
-                Personaliza la información del aire para ti
+                {t('Personaliza la información del aire para ti')}
               </h2>
               <p className="text-xs sm:text-sm text-[#45464D] leading-relaxed">
-                Crea un perfil para guardar tu zona de referencia, tus preferencias de salud y recibir recomendaciones según la calidad del aire.
+                {t('Crea un perfil para guardar tu zona de referencia, tus preferencias de salud y recibir recomendaciones según la calidad del aire.')}
               </p>
             </div>
 
@@ -222,14 +224,14 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 onClick={() => onOpenAuth('register')}
                 className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-black text-white hover:bg-[#1E293B] font-mono text-xs font-bold tracking-wider transition-colors shadow-sm focus-visible:ring-2 focus-visible:ring-black"
               >
-                <span>Crear cuenta</span>
+                <span>{t('Crear cuenta')}</span>
               </button>
               <button
                 type="button"
                 onClick={() => onOpenAuth('login')}
                 className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-[#DEE2E6] bg-[#F8F9FA] px-5 py-2.5 font-mono text-xs font-bold tracking-wider text-black hover:bg-[#E2E8F0]"
               >
-                <span>Iniciar sesión</span>
+                <span>{t('Iniciar sesión')}</span>
               </button>
             </div>
           </div>
@@ -243,10 +245,10 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-[10px] uppercase text-[#515F74] font-bold">
-                    SESIÓN ACTIVA
+                    {t('SESIÓN ACTIVA')}
                   </span>
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                  <span className="font-mono text-[10px] text-emerald-800 font-semibold">En línea</span>
+                  <span className="font-mono text-[10px] text-emerald-800 font-semibold">{t('En línea')}</span>
                 </div>
                 <h2 className="text-base sm:text-lg font-bold text-black font-sans">
                   ¡Hola, {currentUser.name}!
@@ -257,7 +259,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                     <span>{currentUser.locality}</span>
                   </span>
                   <span>•</span>
-                  <span>{HEALTH_PROFILE_LABELS[currentUser.healthProfile]}</span>
+                  <span>{t(HEALTH_PROFILE_LABELS[currentUser.healthProfile])}</span>
                 </div>
               </div>
             </div>
@@ -266,7 +268,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             {userStation && (
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 bg-[#F8F9FA] p-3 rounded-lg border border-[#DEE2E6]">
                 <div className="flex flex-col font-mono text-xs">
-                  <span className="text-[10px] text-[#515F74] uppercase">Tu Estación:</span>
+                  <span className="text-[10px] text-[#515F74] uppercase">{t('Tu Estación:')}</span>
                   <span className="font-bold text-black">{userStation.name}</span>
                 </div>
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-white font-mono text-xs font-bold" style={{ backgroundColor: liveReadings[userStation.id]?.us_aqi == null ? '#64748b' : '#334155' }}>
@@ -276,7 +278,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                   onClick={() => onSelectStation(userStation.id)}
                   className="inline-flex items-center gap-1 font-mono text-xs text-black uppercase font-bold hover:underline"
                 >
-                  <span>Inspeccionar</span>
+                  <span>{t('Inspeccionar')}</span>
                   <ArrowRight className="w-3 h-3" />
                 </button>
               </div>
@@ -287,13 +289,13 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 onClick={() => onOpenAuth('login')}
                 className="px-3 py-1.5 rounded-lg border border-[#DEE2E6] hover:bg-[#F8F9FA] font-mono text-xs text-black uppercase font-semibold"
               >
-                Mi Perfil
+                {t('Mi Perfil')}
               </button>
               <button
                 onClick={() => void logout()}
                 className="px-3 py-1.5 rounded-lg text-red-700 hover:bg-red-50 font-mono text-xs uppercase font-semibold"
               >
-                Salir
+                {t('Salir')}
               </button>
             </div>
             {logoutError && <p role="alert" className="text-sm font-semibold text-red-800">{logoutError}</p>}
@@ -302,18 +304,18 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       </section>
 
       {/* Interactive & Minimalist Basin Dispersion Map */}
-      <section className="w-full" aria-label="Mapa interactivo de la cuenca">
+      <section className="w-full" aria-label={t('Mapa interactivo de la cuenca')}>
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-black dark:bg-white animate-pulse"></span>
             <h2 className="text-base sm:text-lg font-bold text-black dark:text-white font-sans">
-              Mapa Interactivo de la Cuenca
+              {t('Mapa Interactivo de la Cuenca')}
             </h2>
           </div>
           <span className="text-xs font-mono text-[#515F74] dark:text-[#94A3B8]">
             {userLocation
               ? `Tu ubicación${userLocationReading?.us_aqi == null ? '' : ` • US AQI estimado ${Math.round(userLocationReading.us_aqi)}`}`
-              : 'Zoom táctil, arrastre y selección de estaciones'}
+              : t('Zoom táctil, arrastre y selección de estaciones')}
           </span>
         </div>
 
@@ -333,7 +335,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         />
         {userLocation && (
           <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
-            GPS activo durante esta sesión (precisión aproximada {Math.round(userLocation.accuracyMeters)} m). La nube difuminada representa la categoría AQI modelada en un entorno aproximado de 0,8 km de radio; el valor proviene de Open-Meteo/CAMS, no de una medición directa de un sensor local.
+            {t('GPS activo durante esta sesión (precisión aproximada')} {Math.round(userLocation.accuracyMeters)} m{t('). La nube difuminada representa la categoría AQI modelada en un entorno aproximado de 0,8 km de radio; el valor proviene de Open-Meteo/CAMS, no de una medición directa de un sensor local.')}
           </p>
         )}
       </section>
@@ -344,11 +346,11 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-black"></span>
             <h2 id="corridors-title" className="text-base sm:text-lg font-bold text-black uppercase tracking-wider font-sans">
-              Ejes Metropolitanos Clave
+              {t('Ejes Metropolitanos Clave')}
             </h2>
           </div>
           <span className="font-mono text-[10px] text-[#515F74] uppercase font-semibold">
-            Valores de referencia • no son tiempo real
+            {t('Valores de referencia • no son tiempo real')}
           </span>
         </div>
 
@@ -358,11 +360,11 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[#F8F9FA] border-b border-[#DEE2E6] text-[#515F74] font-mono text-xs uppercase">
-                  <th className="py-3 px-4 sm:px-6 font-semibold">Corredor Atmosférico</th>
-                  <th className="py-3 px-4 sm:px-6 font-semibold text-right">ICA referencia</th>
-                  <th className="py-3 px-4 sm:px-6 font-semibold text-right">PM2.5 referencia</th>
-                  <th className="py-3 px-4 sm:px-6 font-semibold text-right">Tendencia</th>
-                  <th className="py-3 px-4 sm:px-6 font-semibold text-right">Inspección</th>
+                  <th className="py-3 px-4 sm:px-6 font-semibold">{t('Corredor Atmosférico')}</th>
+                  <th className="py-3 px-4 sm:px-6 font-semibold text-right">{t('ICA referencia')}</th>
+                  <th className="py-3 px-4 sm:px-6 font-semibold text-right">{t('PM2.5 referencia')}</th>
+                  <th className="py-3 px-4 sm:px-6 font-semibold text-right">{t('Tendencia')}</th>
+                  <th className="py-3 px-4 sm:px-6 font-semibold text-right">{t('Inspección')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DEE2E6] text-sm">
@@ -375,10 +377,10 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                     <td className="py-4 px-4 sm:px-6">
                       <div className="flex flex-col">
                         <span className="font-bold text-black group-hover:underline">
-                          {corr.name}
+                          {t(corr.name)}
                         </span>
                         <span className="text-xs text-[#515F74] font-mono mt-0.5">
-                          {corr.coverage}
+                          {t(corr.coverage)}
                         </span>
                       </div>
                     </td>
@@ -406,9 +408,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                           onSelectStation(corr.stationId);
                         }}
                         className="inline-flex items-center gap-1 font-mono text-xs text-black uppercase font-bold hover:underline p-1"
-                        aria-label={`Ver detalle telemétrico de ${corr.name}`}
+                        aria-label={`${t('Ver detalle telemétrico de')} ${t(corr.name)}`}
                       >
-                        <span className="hidden sm:inline">Ver detalle</span>
+                        <span className="hidden sm:inline">{t('Ver detalle')}</span>
                         <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                       </button>
                     </td>
@@ -421,7 +423,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       </section>
 
       {/* Bottom Action Blocks */}
-      <section className="w-full pt-4 pb-12" aria-label="Accesos directos">
+      <section className="w-full pt-4 pb-12" aria-label={t('Accesos directos')}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Action 1: Network Discovery */}
           <button
@@ -433,14 +435,14 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 <Radio className="w-5 h-5" />
               </div>
               <h3 className="text-base sm:text-lg font-bold text-black font-sans">
-                Explorar las estaciones y zonas
+                {t('Explorar las estaciones y zonas')}
               </h3>
               <p className="text-xs sm:text-sm text-[#45464D] max-w-md leading-relaxed">
-                Consulta estimaciones actuales del modelo atmosférico por zona y contaminante. No son mediciones directas de sensores.
+                {t('Consulta estimaciones actuales del modelo atmosférico por zona y contaminante. No son mediciones directas de sensores.')}
               </p>
             </div>
             <div className="pt-6 flex items-center gap-2 font-mono text-xs text-black uppercase font-bold">
-              <span>Abrir cuadrícula de estaciones</span>
+              <span>{t('Abrir cuadrícula de estaciones')}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </div>
           </button>
@@ -455,14 +457,14 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 <HeartPulse className="w-5 h-5" />
               </div>
               <h3 className="text-base sm:text-lg font-bold text-black font-sans">
-                Consultar recomendaciones de salud para hoy
+                {t('Consultar recomendaciones de salud para hoy')}
               </h3>
               <p className="text-xs sm:text-sm text-[#45464D] max-w-md leading-relaxed">
-                Pautas preventivas oficiales para actividad física al aire libre, horarios de ventilación en hogares y protocolos epidemiológicos.
+                {t('Pautas preventivas oficiales para actividad física al aire libre, horarios de ventilación en hogares y protocolos epidemiológicos.')}
               </p>
             </div>
             <div className="pt-6 flex items-center gap-2 font-mono text-xs text-black uppercase font-bold">
-              <span>Ver protocolo sanitario</span>
+              <span>{t('Ver protocolo sanitario')}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </div>
           </button>

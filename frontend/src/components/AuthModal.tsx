@@ -3,6 +3,7 @@ import { apiFetch } from '../api';
 import { Lock, LogOut, User, X } from 'lucide-react';
 import { UserProfile, HEALTH_PROFILE_LABELS } from '../types/auth';
 import { Station } from '../data/airQualityData';
+import { useLanguage } from '../i18n';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -66,6 +67,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   initialMode = 'login',
   stations
 }) => {
+  const { t, language } = useLanguage();
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [authFields, setAuthFields] = useState<AuthFields>(EMPTY_AUTH_FIELDS);
   const { name, email, password } = authFields[mode];
@@ -211,9 +213,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   const titles: Record<AuthMode, string> = {
-    login: 'Iniciar sesión',
-    register: 'Crear cuenta',
-    admin: 'Configurar administrador'
+    login: t('Iniciar sesión'),
+    register: t('Crear cuenta'),
+    admin: t('Configurar administrador')
   };
 
   return (
@@ -229,12 +231,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <User className="h-5 w-5 text-slate-800" />
             <div>
               <h2 id="auth-modal-title" className="font-bold text-slate-900">
-                {currentUser ? 'Tu perfil' : titles[mode]}
+                {currentUser ? t('Tu perfil') : titles[mode]}
               </h2>
-              <p className="text-xs text-slate-700">AIREA • acceso con sesión protegida</p>
+              <p className="text-xs text-slate-700">{t('AIREA • acceso con sesión protegida')}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="rounded p-1 text-slate-600 hover:bg-slate-200">
+          <button type="button" onClick={onClose} aria-label={t('Cerrar')} className="rounded p-1 text-slate-600 hover:bg-slate-200">
             <X className="h-5 w-5" />
           </button>
         </header>
@@ -247,13 +249,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <p className="text-sm text-slate-700">{currentUser.email}</p>
                 {currentUser.role === 'admin' && (
                   <p className="mt-2 inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900">
-                    Administrador
+                    {t('Administrador')}
                   </p>
                 )}
               </div>
               <form onSubmit={(event) => void saveProfile(event)} className="mb-5 space-y-4">
                 <label className="block text-sm font-semibold text-slate-900">
-                  Localidad o municipio
+                  {t('Localidad o municipio')}
                   <input
                     required maxLength={100} value={locality}
                     onChange={(event) => setLocality(event.target.value)}
@@ -261,7 +263,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   />
                 </label>
                 <label className="block text-sm font-semibold text-slate-900">
-                  Zona de referencia
+                  {t('Zona de referencia')}
                   <select
                     value={favoriteStationId}
                     onChange={(event) => setFavoriteStationId(event.target.value)}
@@ -273,14 +275,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </select>
                 </label>
                 <label className="block text-sm font-semibold text-slate-900">
-                  Perfil de salud
+                  {t('Perfil de salud')}
                   <select
                     value={healthProfile}
                     onChange={(event) => setHealthProfile(event.target.value as UserProfile['healthProfile'])}
                     className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900"
                   >
                     {Object.entries(HEALTH_PROFILE_LABELS).map(([value, label]) => (
-                      <option key={value} value={value}>{label}</option>
+                      <option key={value} value={value}>{t(label)}</option>
                     ))}
                   </select>
                 </label>
@@ -289,7 +291,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     type="checkbox" checked={notificationsEnabled}
                     onChange={(event) => setNotificationsEnabled(event.target.checked)}
                   />
-                  Recibir avisos
+                  {t('Recibir avisos')}
                 </label>
                 {error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-900">{error}</p>}
                 {notice && <p role="status" className="rounded-lg border border-sky-300 bg-sky-50 p-3 text-sm font-medium text-sky-950">{notice}</p>}
@@ -297,34 +299,34 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   type="submit" disabled={isSubmitting}
                   className="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
                 >
-                  {isSubmitting ? 'Guardando…' : 'Guardar cambios'}
+                  {isSubmitting ? t('Guardando…') : t('Guardar cambios')}
                 </button>
               </form>
               {currentUser.role === 'admin' && (
                 <div className="mb-5 rounded-lg border border-emerald-300 bg-emerald-50 p-4">
-                  <h3 className="font-bold text-emerald-950">Invitar a una persona administradora</h3>
+                  <h3 className="font-bold text-emerald-950">{t('Invitar a una persona administradora')}</h3>
                   <p className="mt-1 text-sm text-emerald-950">
-                    La invitación queda vinculada al correo indicado y vence en 7 días. Comparte el código solo con esa persona.
+                    {t('La invitación queda vinculada al correo indicado y vence en 7 días. Comparte el código solo con esa persona.')}
                   </p>
                   <form onSubmit={(event) => void createAdminInvite(event)} className="mt-3 flex flex-col gap-2 sm:flex-row">
                     <input
                       required type="email" maxLength={254} value={inviteEmail}
                       onChange={(event) => setInviteEmail(event.target.value)}
-                      placeholder="correo@ejemplo.com"
-                      aria-label="Correo de la persona designada"
+                      placeholder={language === 'en' ? 'name@example.com' : 'correo@ejemplo.com'}
+                      aria-label={t('Correo de la persona designada')}
                       className="min-w-0 flex-1 rounded-lg border border-emerald-500 bg-white px-3 py-2 text-sm text-slate-900"
                     />
                     <button
                       type="submit" disabled={isSubmitting}
                       className="rounded-lg bg-emerald-900 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
                     >
-                      Crear invitación
+                      {t('Crear invitación')}
                     </button>
                   </form>
                   {createdInvite && (
                     <div className="mt-3 rounded-lg border border-emerald-400 bg-white p-3">
-                      <p className="text-sm text-slate-900">Para: <strong>{createdInviteEmail}</strong></p>
-                      <p className="text-sm font-semibold text-slate-900">Código de un solo uso:</p>
+                      <p className="text-sm text-slate-900">{t('Para:')} <strong>{createdInviteEmail}</strong></p>
+                      <p className="text-sm font-semibold text-slate-900">{t('Código de un solo uso:')}</p>
                       <code className="mt-1 block break-all text-sm text-slate-900">{createdInvite}</code>
                     </div>
                   )}
@@ -337,12 +339,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 onClick={() => void logout()}
                 className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
               >
-                <LogOut className="h-4 w-4" /> Cerrar sesión
+                <LogOut className="h-4 w-4" /> {t('Cerrar sesión')}
               </button>
             </div>
           ) : (
             <>
-              <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Acceso a cuentas">
+              <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label={t('Acceso a cuentas')}>
                 {(['login', 'register', 'admin'] as const).map((tab) => (
                   <button
                     key={tab}
@@ -354,21 +356,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       mode === tab ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
                     }`}
                   >
-                    {tab === 'login' ? 'Iniciar sesión' : tab === 'register' ? 'Crear cuenta' : 'Administrador'}
+                    {tab === 'login' ? t('Iniciar sesión') : tab === 'register' ? t('Crear cuenta') : t('Administrador')}
                   </button>
                 ))}
               </div>
 
               {mode === 'admin' && (
                 <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm font-medium leading-relaxed text-amber-950">
-                  Solo funciona si el administrador configuró previamente una clave secreta en el servidor. La cuenta inicial se puede crear una sola vez.
+                  {t('Solo funciona si el administrador configuró previamente una clave secreta en el servidor. La cuenta inicial se puede crear una sola vez.')}
                 </p>
               )}
 
               <form key={mode} onSubmit={(event) => void submit(event)} className="space-y-4" autoComplete={mode === 'login' ? 'on' : 'off'}>
                 {mode !== 'login' && (
                   <label className="block text-sm font-semibold text-slate-900">
-                    Nombre
+                    {t('Nombre')}
                     <input
                       required minLength={2} maxLength={100} autoComplete="name"
                       name={`${mode}-name`}
@@ -378,7 +380,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </label>
                 )}
                 <label className="block text-sm font-semibold text-slate-900">
-                  Correo electrónico
+                  {t('Correo electrónico')}
                   <input
                     required type="email" maxLength={254}
                     name={`${mode}-email`}
@@ -388,7 +390,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   />
                 </label>
                 <label className="block text-sm font-semibold text-slate-900">
-                  Contraseña
+                  {t('Contraseña')}
                   <span className="relative mt-1 block">
                     <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
                     <input
@@ -399,13 +401,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       className="block w-full rounded-lg border border-slate-400 py-2 pl-9 pr-3 text-slate-900 focus:outline focus:outline-2 focus:outline-blue-700"
                     />
                   </span>
-                  {mode !== 'login' && <span className="mt-1 block text-xs font-normal text-slate-700">Usa al menos 12 caracteres.</span>}
+                  {mode !== 'login' && <span className="mt-1 block text-xs font-normal text-slate-700">{t('Usa al menos 12 caracteres.')}</span>}
                 </label>
 
                 {mode !== 'login' && (
                   <div className="grid gap-4 sm:grid-cols-2">
                     <label className="block text-sm font-semibold text-slate-900">
-                      Localidad o municipio
+                      {t('Localidad o municipio')}
                       <input
                         required maxLength={100} value={locality}
                         onChange={(event) => setLocality(event.target.value)}
@@ -413,7 +415,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       />
                     </label>
                     <label className="block text-sm font-semibold text-slate-900">
-                      Zona de referencia
+                      {t('Zona de referencia')}
                       <select
                         value={favoriteStationId}
                         onChange={(event) => setFavoriteStationId(event.target.value)}
@@ -425,14 +427,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       </select>
                     </label>
                     <label className="block text-sm font-semibold text-slate-900">
-                      Perfil de salud
+                      {t('Perfil de salud')}
                       <select
                         value={healthProfile}
                         onChange={(event) => setHealthProfile(event.target.value as UserProfile['healthProfile'])}
                         className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900"
                       >
                         {Object.entries(HEALTH_PROFILE_LABELS).map(([value, label]) => (
-                          <option key={value} value={value}>{label}</option>
+                          <option key={value} value={value}>{t(label)}</option>
                         ))}
                       </select>
                     </label>
@@ -441,14 +443,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         type="checkbox" checked={notificationsEnabled}
                         onChange={(event) => setNotificationsEnabled(event.target.checked)}
                       />
-                      Recibir avisos
+                      {t('Recibir avisos')}
                     </label>
                   </div>
                 )}
 
                 {mode === 'register' && (
                   <label className="block text-sm font-semibold text-slate-900">
-                    Código de invitación (solo si te designaron administradora)
+                    {t('Código de invitación (solo si te designaron administradora)')}
                     <input
                       type="password" autoComplete="off" value={inviteCode}
                       onChange={(event) => setInviteCode(event.target.value)}
@@ -459,7 +461,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                 {mode === 'admin' && (
                   <label className="block text-sm font-semibold text-slate-900">
-                    Clave de configuración inicial
+                    {t('Clave de configuración inicial')}
                     <input
                       required type="password" autoComplete="off" value={setupToken}
                       onChange={(event) => setSetupToken(event.target.value)}
@@ -470,7 +472,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                 {mode === 'register' && (
                   <p className="rounded-lg border border-sky-300 bg-sky-50 p-3 text-sm text-sky-950">
-                    Después de crear tu cuenta, podrás activar tu ubicación desde el mapa. AIREA solo la consultará si presionas esa opción y autorizas el permiso del navegador; no se guarda en tu perfil.
+                    {t('Después de crear tu cuenta, podrás activar tu ubicación desde el mapa. AIREA solo la consultará si presionas esa opción y autorizas el permiso del navegador; no se guarda en tu perfil.')}
                   </p>
                 )}
 
@@ -480,7 +482,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   disabled={isSubmitting}
                   className="w-full rounded-lg bg-slate-900 px-4 py-3 font-bold text-white hover:bg-slate-700 disabled:opacity-50"
                 >
-                  {isSubmitting ? 'Procesando…' : mode === 'login' ? 'Iniciar sesión' : mode === 'register' ? 'Crear cuenta' : 'Crear administrador'}
+                  {isSubmitting ? t('Procesando…') : mode === 'login' ? t('Iniciar sesión') : mode === 'register' ? t('Crear cuenta') : t('Crear administrador')}
                 </button>
               </form>
             </>

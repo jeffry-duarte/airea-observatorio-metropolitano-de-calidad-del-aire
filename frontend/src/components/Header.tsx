@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX, Eye, Bell, RefreshCw, Sun, Moon, User, Shield, Menu, X, LogIn, LogOut } from 'lucide-react';
 import { UserProfile } from '../types/auth';
+import { useLanguage } from '../i18n';
+import { LanguageSwitcher } from './LanguageSwitcher';
 
 interface HeaderProps {
   activeTab: 'inicio' | 'red-de-estaciones' | 'pronostico-y-salud';
@@ -37,6 +39,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenAdmin,
   showNavigation = true
 }) => {
+  const { t, language } = useLanguage();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isOptionsOpen, setIsOptionsOpen] = useState(false);
   const [isOptionsClosing, setIsOptionsClosing] = useState(false);
@@ -115,8 +118,8 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={onGoToCover}
             className="flex min-w-0 items-center gap-3 rounded p-0.5 text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
-            aria-label="Volver a la portada de AIREA"
-            title="Volver a la portada"
+            aria-label={t('Volver a la portada de AIREA')}
+            title={t('Volver a la portada')}
           >
             <img
               src={theme === 'light' ? '/airea-logo-light.svg' : '/airea-logo.svg'}
@@ -129,7 +132,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="airea-brand-image h-11 w-11 shrink-0 rounded-lg shadow-sm"
             />
             <span className="hidden whitespace-nowrap font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[#515F74] min-[360px]:inline-block sm:text-[10px] sm:tracking-wider">
-              BOGOTÁ Y CUNDINAMARCA
+              {t('BOGOTÁ Y CUNDINAMARCA')}
             </span>
           </button>
 
@@ -137,8 +140,8 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Desktop Navigation */}
         {showNavigation && <nav
-            className="hidden items-center gap-1 rounded-xl border border-slate-200/80 bg-slate-50/90 p-1 shadow-sm md:flex dark:border-slate-700 dark:bg-slate-900/90"
-            aria-label="Navegación principal"
+            className="hidden items-center gap-1 rounded-xl border border-slate-200/80 bg-slate-50/90 p-1 shadow-sm lg:flex dark:border-slate-700 dark:bg-slate-900/90"
+            aria-label={t('Navegación principal')}
           >
             <button
               onClick={() => setActiveTab('inicio')}
@@ -149,7 +152,7 @@ export const Header: React.FC<HeaderProps> = ({
               }`}
               aria-current={activeTab === 'inicio' ? 'page' : undefined}
             >
-              Inicio
+              {t('Inicio')}
             </button>
             <button
               onClick={() => setActiveTab('red-de-estaciones')}
@@ -160,7 +163,7 @@ export const Header: React.FC<HeaderProps> = ({
               }`}
               aria-current={activeTab === 'red-de-estaciones' ? 'page' : undefined}
             >
-              Red de estaciones
+              {t('Red de estaciones')}
             </button>
             <button
               onClick={() => setActiveTab('pronostico-y-salud')}
@@ -171,7 +174,7 @@ export const Header: React.FC<HeaderProps> = ({
               }`}
               aria-current={activeTab === 'pronostico-y-salud' ? 'page' : undefined}
             >
-              Pronóstico & salud
+              {t('Pronóstico & salud')}
             </button>
           </nav>}
 
@@ -180,7 +183,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             ref={optionsButtonRef}
             onClick={openOptions}
-            aria-label="Abrir menú de opciones"
+            aria-label={t('Abrir menú de opciones')}
             aria-expanded={isOptionsOpen}
             aria-controls="header-options-drawer"
             className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-300 bg-slate-50 text-slate-900 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:border-slate-500 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
@@ -194,7 +197,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             className={`header-options-backdrop absolute inset-0 h-full w-full cursor-default bg-slate-950/45${isOptionsClosing ? ' airea-backdrop-exit' : ''}`}
-            aria-label="Cerrar menú de opciones"
+            aria-label={t('Cerrar menú de opciones')}
             onClick={closeOptions}
           />
           <aside
@@ -206,18 +209,18 @@ export const Header: React.FC<HeaderProps> = ({
             className={`header-options-panel absolute right-0 top-0 flex h-[100dvh] w-[min(88vw,24rem)] flex-col border-l border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100${isOptionsClosing ? ' airea-drawer-exit' : ''}`}
           >
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-700">
-              <h2 id="header-options-title" className="text-base font-bold">Opciones</h2>
+              <h2 id="header-options-title" className="text-base font-bold">{t('Opciones')}</h2>
               <button
                 type="button"
                 onClick={closeOptions}
-                aria-label="Cerrar menú de opciones"
+                aria-label={t('Cerrar menú de opciones')}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-800 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-slate-200"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
             <div className="flex-1 space-y-5 overflow-y-auto p-5">
-              {showNavigation && <nav className="space-y-1 border-b border-slate-200 pb-4 dark:border-slate-700 md:hidden" aria-label="Navegación principal">
+              {showNavigation && <nav className="space-y-1 border-b border-slate-200 pb-4 dark:border-slate-700 lg:hidden" aria-label={t('Navegación principal')}>
                 {([
                   ['inicio', 'Inicio'],
                   ['red-de-estaciones', 'Red de estaciones'],
@@ -237,10 +240,15 @@ export const Header: React.FC<HeaderProps> = ({
                         : 'text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800'
                     }`}
                   >
-                    {label}
+                    {t(label)}
                   </button>
                 ))}
               </nav>}
+
+              <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-700">
+                <span className="text-sm font-semibold">{language === 'en' ? 'Language' : 'Idioma'}</span>
+                <LanguageSwitcher compact />
+              </div>
 
               <div className="space-y-3">
                 <button
@@ -252,7 +260,7 @@ export const Header: React.FC<HeaderProps> = ({
                   {citizenMode
                     ? <LogOut className="h-5 w-5 shrink-0" aria-hidden="true" />
                     : <LogIn className="h-5 w-5 shrink-0" aria-hidden="true" />}
-                  {citizenMode ? 'Entrar al modo técnico' : 'Entrar al modo ciudadano'}
+                  {t(citizenMode ? 'Entrar al modo técnico' : 'Entrar al modo ciudadano')}
                 </button>
                 <button
                   type="button"
@@ -262,18 +270,18 @@ export const Header: React.FC<HeaderProps> = ({
                   {theme === 'dark'
                     ? <Sun className="h-5 w-5 shrink-0 text-amber-500" aria-hidden="true" />
                     : <Moon className="h-5 w-5 shrink-0" aria-hidden="true" />}
-                  {theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+                  {t(theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro')}
                 </button>
                 <button
                   type="button"
                   onClick={onSpeakSummary}
-                  aria-label={isSpeaking ? 'Detener lectura en voz alta' : 'Escuchar reporte de calidad del aire'}
+                  aria-label={t(isSpeaking ? 'Detener lectura en voz alta' : 'Escuchar reporte de calidad del aire')}
                   className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-slate-300 px-3 py-2 text-left text-sm font-semibold hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-800 dark:border-slate-600 dark:hover:bg-slate-800 dark:focus-visible:ring-slate-200"
                 >
                   {isSpeaking
                     ? <VolumeX className="h-5 w-5 shrink-0" aria-hidden="true" />
                     : <Volume2 className="h-5 w-5 shrink-0" aria-hidden="true" />}
-                  {isSpeaking ? 'Detener lectura en voz alta' : 'Escuchar reporte'}
+                  {t(isSpeaking ? 'Detener lectura en voz alta' : 'Escuchar reporte')}
                 </button>
                 <button
                   type="button"
@@ -284,7 +292,7 @@ export const Header: React.FC<HeaderProps> = ({
                   className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-slate-300 px-3 py-2 text-left text-sm font-semibold hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-800 dark:border-slate-600 dark:hover:bg-slate-800 dark:focus-visible:ring-slate-200"
                 >
                   <Eye className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  Opciones de accesibilidad
+                  {t('Opciones de accesibilidad')}
                 </button>
                 <button
                   type="button"
@@ -295,7 +303,7 @@ export const Header: React.FC<HeaderProps> = ({
                   className="flex min-h-11 w-full items-center gap-3 rounded-lg bg-slate-900 px-3 py-2 text-left text-sm font-semibold text-white hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
                 >
                   <Bell className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  Alertas y datos
+                  {t('Alertas y datos')}
                 </button>
                 <button
                   type="button"
@@ -312,7 +320,7 @@ export const Header: React.FC<HeaderProps> = ({
                   ) : (
                     <User className="h-5 w-5 shrink-0" aria-hidden="true" />
                   )}
-                  {currentUser ? `Mi perfil (${currentUser.name.split(' ')[0]})` : 'Iniciar sesión o crear cuenta'}
+                  {currentUser ? `${t('Mi perfil')} (${currentUser.name.split(' ')[0]})` : t('Iniciar sesión o crear cuenta')}
                 </button>
                 {currentUser?.role === 'admin' && (
                   <button
@@ -324,7 +332,7 @@ export const Header: React.FC<HeaderProps> = ({
                     className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-cyan-700 bg-cyan-800 px-3 py-2 text-left text-sm font-semibold text-white hover:bg-cyan-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
                   >
                     <Shield className="h-5 w-5 shrink-0" aria-hidden="true" />
-                    Panel administrativo
+                    {t('Panel administrativo')}
                   </button>
                 )}
               </div>
@@ -332,13 +340,13 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="flex items-center justify-between rounded-lg bg-slate-100 px-3 py-3 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                 <span className="flex items-center gap-2">
                   <span className={`h-2 w-2 rounded-full bg-emerald-600 ${isRefreshing ? 'animate-ping' : 'animate-pulse'}`} />
-                  CAMS • Estimaciones
+                  {language === 'en' ? 'CAMS • Estimates' : 'CAMS • Estimaciones'}
                 </span>
                 <button
                   type="button"
                   onClick={handleSimulateSync}
-                  title="Sincronizar telemetría"
-                  aria-label="Sincronizar telemetría ahora"
+                  title={t('Sincronizar telemetría')}
+                  aria-label={t('Sincronizar telemetría ahora')}
                   className="rounded p-2 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-800 dark:hover:bg-slate-700 dark:focus-visible:ring-slate-200"
                 >
                   <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
