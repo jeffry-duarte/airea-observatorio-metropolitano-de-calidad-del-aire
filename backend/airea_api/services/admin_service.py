@@ -1,3 +1,6 @@
+# Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+# SPDX-License-Identifier: Apache-2.0
+
 import re
 from collections.abc import Mapping
 from typing import Any
@@ -5,7 +8,11 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
-from backend.airea_api.core.config import ALLOWED_HEALTH_PROFILES, EMAIL_PATTERN
+from backend.airea_api.core.config import (
+    ALLOWED_HEALTH_PROFILES,
+    EMAIL_PATTERN,
+    SUPERADMIN_EMAIL,
+)
 from backend.airea_api.repositories import invitations, site_admin, users
 from backend.airea_api.schemas.admin import (
     AdminUserUpdateRequest,
@@ -104,14 +111,35 @@ def update_user(
         target = users.find_by_id(connection, user_id)
         if not target:
             raise ServiceError(404, "No se encontró esa cuenta.")
-        if target["id"] == admin["id"] and payload.role != "admin":
+        is_superadmin = (
+            target["role"] == "superadmin"
+            and target["email"].strip().lower() == SUPERADMIN_EMAIL
+        )
+        if target["role"] == "superadmin" and not is_superadmin:
+            raise ServiceError(409, "La cuenta superadministradora no es válida.")
+        if is_superadmin and admin["role"] != "superadmin":
+            raise ServiceError(
+                403, "Solo la cuenta superadministradora puede modificar este perfil."
+            )
+        if (
+            target["email"].strip().lower() == SUPERADMIN_EMAIL
+            and not is_superadmin
+        ):
+            raise ServiceError(
+                409, "La cuenta designada debe iniciar sesión para activar su rol superadministrador."
+            )
+        if payload.role == "superadmin" and not is_superadmin:
+            raise ServiceError(
+                403, "Solo el correo designado puede tener el rol superadministrador."
+            )
+        if target["id"] == admin["id"] and payload.role != target["role"]:
             raise ServiceError(409, "No puedes quitarte tu propio rol de administrador.")
-        if target["role"] == "admin" and payload.role != "admin":
+        if target["role"] in {"admin", "superadmin"} and payload.role == "citizen":
             admin_count = connection.execute(
                 text("""
                     SELECT COUNT(*) FROM users
                     JOIN roles ON roles.id = users.role_id
-                    WHERE roles.name = 'admin'
+                    WHERE roles.name IN ('admin', 'superadmin')
                 """)
             ).scalar_one()
             if admin_count <= 1:
@@ -126,7 +154,7 @@ def update_user(
             favorite_station_id=station_id,
             health_profile=payload.healthProfile,
             notifications_enabled=payload.notificationsEnabled,
-            role=payload.role,
+            role="superadmin" if is_superadmin else payload.role,
         )
     return auth_service.serialize_user(updated)
 
@@ -142,12 +170,16 @@ def delete_user(
             raise ServiceError(404, "No se encontró esa cuenta.")
         if target["id"] == admin["id"]:
             raise ServiceError(409, "No puedes eliminar tu propia cuenta.")
+        if target["role"] == "superadmin" or target["email"].strip().lower() == SUPERADMIN_EMAIL:
+            raise ServiceError(
+                409, "La cuenta superadministradora está protegida y no se puede eliminar."
+            )
         if target["role"] == "admin":
             admin_count = connection.execute(
                 text("""
                     SELECT COUNT(*) FROM users
                     JOIN roles ON roles.id = users.role_id
-                    WHERE roles.name = 'admin'
+                    WHERE roles.name IN ('admin', 'superadmin')
                 """)
             ).scalar_one()
             if admin_count <= 1:

@@ -1,3 +1,6 @@
+# Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+# SPDX-License-Identifier: Apache-2.0
+
 """Add role relationships and password scheme tracking.
 
 Revision ID: 20261108_01
@@ -98,7 +101,7 @@ def upgrade() -> None:
             role_id_column,
         )
 
-    role_names = {"citizen", "admin"}
+    role_names = {"citizen", "admin", "superadmin"}
     if "role" in columns:
         role_names.update(
             str(value)

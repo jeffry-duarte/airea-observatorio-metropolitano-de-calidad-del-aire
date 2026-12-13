@@ -1,3 +1,6 @@
+# Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+# SPDX-License-Identifier: Apache-2.0
+
 import logging
 import os
 import re
@@ -35,11 +38,11 @@ class ChatRequest(BaseModel):
 
 
 def build_local_answer(messages: list[ChatMessage], language: Literal["es", "en"] = "es") -> str | None:
-    question = " ".join(
-        message.content.lower()
-        for message in messages
-        if message.role == "user"
+    latest_user_message = next(
+        (message.content.lower() for message in reversed(messages) if message.role == "user"),
+        "",
     )
+    question = latest_user_message
 
     aqi_match = re.search(r"(?:aqi|ica)\s*(?:es|de|=|:)?\s*(\d{1,3})", question)
     if aqi_match:
@@ -329,7 +332,11 @@ async def chat(request: ChatRequest) -> dict[str, str]:
     try:
         data = response.json()
         if provider == "gemini":
-            answer = data["candidates"][0]["content"]["parts"][0]["text"]
+            answer = "\n".join(
+                part["text"]
+                for part in data["candidates"][0]["content"]["parts"]
+                if isinstance(part.get("text"), str)
+            )
         else:
             answer = data["choices"][0]["message"]["content"]
     except (ValueError, KeyError, IndexError, TypeError) as error:

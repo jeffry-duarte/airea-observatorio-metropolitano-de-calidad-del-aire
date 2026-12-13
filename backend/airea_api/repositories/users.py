@@ -1,3 +1,6 @@
+# Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+# SPDX-License-Identifier: Apache-2.0
+
 import uuid
 from datetime import datetime, timezone
 
@@ -131,7 +134,7 @@ def has_admin(connection: Connection) -> bool:
             text("""
                 SELECT 1 FROM users
                 JOIN roles ON roles.id = users.role_id
-                WHERE roles.name = 'admin' LIMIT 1
+                WHERE roles.name IN ('admin', 'superadmin') LIMIT 1
             """)
         ).fetchone()
         is not None
