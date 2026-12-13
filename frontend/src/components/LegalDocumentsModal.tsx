@@ -15,6 +15,7 @@ type LegalDocument = 'terms' | 'privacy';
 interface LegalDocumentsModalProps {
   isOpen: boolean;
   acceptanceRequired: boolean;
+  acceptanceContext: 'guest' | 'registration';
   onClose: () => void;
   onAcceptTerms: () => void;
 }
@@ -26,6 +27,7 @@ const paragraphClass = 'text-sm leading-relaxed text-slate-700 dark:text-slate-2
 export const LegalDocumentsModal: React.FC<LegalDocumentsModalProps> = ({
   isOpen,
   acceptanceRequired,
+  acceptanceContext,
   onClose,
   onAcceptTerms
 }) => {
@@ -49,20 +51,23 @@ export const LegalDocumentsModal: React.FC<LegalDocumentsModalProps> = ({
 
   return (
     <div
-      className="airea-overlay-enter fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-3 backdrop-blur-sm sm:p-5"
+      className="airea-overlay-enter fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/65 p-3 backdrop-blur-sm sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-labelledby="legal-documents-title"
     >
-      <section className="airea-panel-enter flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-950">
-        <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 dark:border-slate-700 sm:px-7">
-          <div className="flex items-start gap-3">
+      <section
+        className="airea-panel-enter flex max-h-[92vh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-950"
+        style={{ maxHeight: '92dvh' }}
+      >
+        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-700 sm:gap-4 sm:px-7 sm:py-4">
+          <div className="flex min-w-0 items-start gap-3">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
-            <div>
-              <h2 id="legal-documents-title" className="text-lg font-bold text-slate-950 dark:text-white">
+            <div className="min-w-0">
+              <h2 id="legal-documents-title" className="break-words text-base font-bold text-slate-950 dark:text-white sm:text-lg">
                 {copy('Términos y privacidad de AIREA', 'AIREA terms and privacy')}
               </h2>
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+              <p className="mt-1 break-words text-xs text-slate-600 dark:text-slate-300">
                 {copy('Versión', 'Version')} {TERMS_VERSION} · {copy('Vigente desde el 3 de diciembre de 2026', 'Effective December 3, 2026')}
               </p>
             </div>
@@ -77,13 +82,17 @@ export const LegalDocumentsModal: React.FC<LegalDocumentsModalProps> = ({
           </button>
         </header>
 
-        <div className="flex gap-2 border-b border-slate-200 px-5 py-3 dark:border-slate-700 sm:px-7">
+        <div
+          className="flex shrink-0 flex-wrap gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-700 sm:px-7"
+          role="tablist"
+          aria-label={copy('Documentos legales', 'Legal documents')}
+        >
           <button
             type="button"
             role="tab"
             aria-selected={activeDocument === 'terms'}
             onClick={() => setActiveDocument('terms')}
-            className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${
+            className={`inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-2 py-2 text-center text-xs font-semibold leading-snug sm:flex-none sm:px-3 sm:text-sm ${
               activeDocument === 'terms'
                 ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
                 : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
@@ -97,7 +106,7 @@ export const LegalDocumentsModal: React.FC<LegalDocumentsModalProps> = ({
             role="tab"
             aria-selected={activeDocument === 'privacy'}
             onClick={() => setActiveDocument('privacy')}
-            className={`rounded-lg px-3 py-2 text-sm font-semibold ${
+            className={`min-w-0 flex-1 rounded-lg px-2 py-2 text-center text-xs font-semibold leading-snug sm:flex-none sm:px-3 sm:text-sm ${
               activeDocument === 'privacy'
                 ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
                 : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
@@ -107,13 +116,17 @@ export const LegalDocumentsModal: React.FC<LegalDocumentsModalProps> = ({
           </button>
         </div>
 
-        <div className="overflow-y-auto px-5 py-5 sm:px-7" role="tabpanel">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-7 sm:py-5" role="tabpanel">
           {activeDocument === 'terms' ? (
             <div className="space-y-5">
               <p className={paragraphClass}>
                 {copy(
-                  'Al continuar como visitante, confirmas que pudiste consultar estos términos y aceptas las reglas de uso de AIREA. Si no estás de acuerdo, cierra esta ventana y no ingreses al servicio.',
-                  'By continuing as a guest, you confirm that you have had the opportunity to review these terms and accept the rules for using AIREA. If you do not agree, close this window and do not use the service.'
+                  acceptanceContext === 'registration'
+                    ? 'Antes de crear una cuenta, revisa estos términos y el aviso de privacidad. Para continuar con el registro, debes aceptarlos.'
+                    : 'Al continuar como visitante, confirmas que pudiste consultar estos términos y aceptas las reglas de uso de AIREA. Si no estás de acuerdo, cierra esta ventana y no ingreses al servicio.',
+                  acceptanceContext === 'registration'
+                    ? 'Before creating an account, review these terms and the privacy notice. You must accept them to continue with registration.'
+                    : 'By continuing as a guest, you confirm that you have had the opportunity to review these terms and accept the rules for using AIREA. If you do not agree, close this window and do not use the service.'
                 )}
               </p>
 
@@ -255,7 +268,11 @@ export const LegalDocumentsModal: React.FC<LegalDocumentsModalProps> = ({
                   checked={termsAccepted}
                   onChange={(event) => setTermsAccepted(event.target.checked)}
                 />
-                <span>{copy('He leído y acepto los Términos y condiciones para acceder como visitante. Entiendo que esto no sustituye una autorización separada para datos personales sensibles.', 'I have read and accept the Terms and Conditions for guest access. I understand this does not replace separate consent for sensitive personal data.')}</span>
+                <span>
+                  {acceptanceContext === 'registration'
+                    ? copy('He leído y acepto los Términos y condiciones para crear una cuenta. Entiendo que esto no sustituye una autorización separada para datos personales sensibles.', 'I have read and accept the Terms and Conditions to create an account. I understand this does not replace separate consent for sensitive personal data.')
+                    : copy('He leído y acepto los Términos y condiciones para acceder como visitante. Entiendo que esto no sustituye una autorización separada para datos personales sensibles.', 'I have read and accept the Terms and Conditions for guest access. I understand this does not replace separate consent for sensitive personal data.')}
+                </span>
               </label>
               <div className="flex flex-col-reverse justify-end gap-2 sm:flex-row">
                 <button

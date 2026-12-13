@@ -39,7 +39,7 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
 }) => {
   const { t, language } = useLanguage();
   const readings = Object.values(liveReadings);
-  const [legalModalMode, setLegalModalMode] = React.useState<'accept' | 'read' | null>(null);
+  const [legalModalMode, setLegalModalMode] = React.useState<'guest' | 'register' | 'read' | null>(null);
   const averageAqi = readings.length > 0
     ? readings.reduce((total, reading) => total + (reading.us_aqi ?? 0), 0) / readings.length
     : null;
@@ -57,10 +57,11 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
     } catch (error) {
       console.error('No se pudo verificar la aceptación guardada de los términos.', error);
     }
-    setLegalModalMode('accept');
+    setLegalModalMode('guest');
   };
 
-  const acceptTermsAndEnter = () => {
+  const acceptTermsAndContinue = () => {
+    const acceptedMode = legalModalMode;
     try {
       localStorage.setItem('airea_terms_acceptance', JSON.stringify({
         version: TERMS_VERSION,
@@ -70,7 +71,11 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
       console.error('No se pudo guardar localmente la aceptación de los términos.', error);
     }
     setLegalModalMode(null);
-    onEnterApp();
+    if (acceptedMode === 'register') {
+      onOpenAuth('register');
+    } else if (acceptedMode === 'guest') {
+      onEnterApp();
+    }
   };
 
   return (
@@ -286,7 +291,7 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
             <div className="w-full flex flex-col sm:flex-row items-center gap-3">
               <button
                 type="button"
-                onClick={() => onOpenAuth('register')}
+                onClick={() => setLegalModalMode('register')}
                 className="w-full sm:flex-1 py-3 px-5 rounded-xl bg-emerald-700 dark:bg-emerald-400 text-white dark:text-slate-950 hover:bg-emerald-800 dark:hover:bg-emerald-300 font-mono text-xs uppercase font-bold tracking-wider transition-all flex items-center justify-center gap-2 group focus-visible:ring-2 focus-visible:ring-emerald-500"
               >
                 <UserPlus className="w-4 h-4 transition-transform group-hover:scale-110" />
@@ -368,9 +373,10 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
       </footer>
       <LegalDocumentsModal
         isOpen={legalModalMode !== null}
-        acceptanceRequired={legalModalMode === 'accept'}
+        acceptanceRequired={legalModalMode !== null && legalModalMode !== 'read'}
+        acceptanceContext={legalModalMode === 'register' ? 'registration' : 'guest'}
         onClose={() => setLegalModalMode(null)}
-        onAcceptTerms={acceptTermsAndEnter}
+        onAcceptTerms={acceptTermsAndContinue}
       />
     </div>
   );
