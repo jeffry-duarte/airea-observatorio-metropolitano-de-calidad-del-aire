@@ -9,7 +9,7 @@ import { apiFetch } from '../api';
 import { Lock, LogOut, User, X } from 'lucide-react';
 import { UserProfile, HEALTH_PROFILE_LABELS } from '../types/auth';
 import { Station } from '../data/airQualityData';
-import { LOCATION_OPTIONS } from '../data/locations';
+import { LocationSearchSelect } from './LocationSearchSelect';
 import { useLanguage } from '../i18n';
 
 interface AuthModalProps {
@@ -287,22 +287,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   return (
     <div
-      className="airea-overlay-enter fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="airea-overlay-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-2 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
     >
-      <section className="airea-panel-enter auth-dialog flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
-        <header className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4">
-          <div className="flex items-center gap-3">
+      <section
+        className="airea-panel-enter auth-dialog flex max-h-[92vh] min-h-0 w-full max-w-lg flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl"
+        style={{ maxHeight: 'min(92vh, calc(100dvh - 1rem))' }}
+      >
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-5 sm:py-4">
+          <div className="flex min-w-0 items-center gap-3">
             <User className="h-5 w-5 text-slate-800" />
-            <div>
-              <h2 id="auth-modal-title" className="font-bold text-slate-900">
+            <div className="min-w-0">
+              <h2 id="auth-modal-title" className="break-words font-bold text-slate-900">
               {authView !== 'auth'
                 ? t('Restablecer contraseña')
                 : currentUser ? t('Tu perfil') : titles[mode]}
               </h2>
-              <p className="text-xs text-slate-700">{t('AIREA • acceso con sesión protegida')}</p>
+              <p className="break-words text-xs text-slate-700">{t('AIREA • acceso con sesión protegida')}</p>
             </div>
           </div>
           <button type="button" onClick={onClose} aria-label={t('Cerrar')} className="rounded p-1 text-slate-600 hover:bg-slate-200">
@@ -310,7 +313,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </button>
         </header>
 
-        <div className="overflow-y-auto p-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
           {authView === 'request-reset' ? (
             <form onSubmit={(event) => void submit(event)} className="space-y-4">
               <p className="text-sm leading-relaxed text-slate-700">
@@ -392,23 +395,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 )}
               </div>
               <form onSubmit={(event) => void saveProfile(event)} className="mb-5 space-y-4">
-                <label className="block text-sm font-semibold text-slate-900">
-                  {t('Localidad, municipio o barrio')}
-                  <input
-                    required maxLength={100} value={locality}
-                    onChange={(event) => setLocality(event.target.value)}
-                    list="airea-location-options"
-                    className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900"
-                  />
-                  <datalist id="airea-location-options">
-                    {LOCATION_OPTIONS.map((location) => <option key={location} value={location} />)}
-                  </datalist>
+                <div>
+                  <label htmlFor="profile-reference-location" className="block text-sm font-semibold text-slate-900">
+                    {t('Zona de referencia')}
+                  </label>
+                  <LocationSearchSelect id="profile-reference-location" value={locality} onChange={setLocality} required />
                   <span className="mt-1 block text-xs font-normal text-slate-600">
-                    {t('Elige una opción o escribe tu barrio o sitio.')}
+                    {t('Busca y selecciona una localidad de Bogotá o un municipio de Cundinamarca.')}
                   </span>
-                </label>
+                </div>
                 <label className="block text-sm font-semibold text-slate-900">
-                  {t('Zona de referencia')}
+                  {t('Estación de monitoreo favorita')}
                   <select
                     value={favoriteStationId}
                     onChange={(event) => setFavoriteStationId(event.target.value)}
@@ -489,7 +486,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
           ) : (
             <>
-              <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label={t('Acceso a cuentas')}>
+              <div className="mb-4 grid grid-cols-3 gap-1 sm:mb-5 sm:flex sm:flex-wrap sm:gap-2" role="tablist" aria-label={t('Acceso a cuentas')}>
                 {(['login', 'register', 'admin'] as const).map((tab) => (
                   <button
                     key={tab}
@@ -497,7 +494,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     role="tab"
                     aria-selected={mode === tab}
                     onClick={() => changeMode(tab)}
-                    className={`rounded-lg px-3 py-2 text-sm font-semibold ${
+                    className={`min-h-11 min-w-0 break-words rounded-lg px-1.5 py-2 text-center text-[11px] font-semibold leading-tight sm:px-3 sm:text-sm ${
                       mode === tab ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
                     }`}
                   >
@@ -512,7 +509,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </p>
               )}
 
-              <form key={mode} onSubmit={(event) => void submit(event)} className="space-y-4" autoComplete={mode === 'login' ? 'on' : 'off'}>
+              <form
+                id={mode === 'register' ? 'registration-form' : undefined}
+                key={mode}
+                onSubmit={(event) => void submit(event)}
+                className="space-y-4"
+                autoComplete={mode === 'login' ? 'on' : 'off'}
+              >
                 {mode !== 'login' && (
                   <label className="block text-sm font-semibold text-slate-900">
                     {t('Nombre')}
@@ -560,23 +563,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                 {mode !== 'login' && (
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <label className="block text-sm font-semibold text-slate-900">
-                      {t('Localidad, municipio o barrio')}
-                      <input
-                        required maxLength={100} value={locality}
-                        onChange={(event) => setLocality(event.target.value)}
-                        list="airea-location-options"
-                        className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900"
-                      />
-                      <datalist id="airea-location-options">
-                        {LOCATION_OPTIONS.map((location) => <option key={location} value={location} />)}
-                      </datalist>
+                    <div>
+                      <label htmlFor="registration-reference-location" className="block text-sm font-semibold text-slate-900">
+                        {t('Zona de referencia')}
+                      </label>
+                      <LocationSearchSelect id="registration-reference-location" value={locality} onChange={setLocality} required />
                       <span className="mt-1 block text-xs font-normal text-slate-600">
-                        {t('Elige una opción o escribe tu barrio o sitio.')}
+                        {t('Busca y selecciona una localidad de Bogotá o un municipio de Cundinamarca.')}
                       </span>
-                    </label>
+                    </div>
                     <label className="block text-sm font-semibold text-slate-900">
-                      {t('Zona de referencia')}
+                      {t('Estación de monitoreo favorita')}
                       <select
                         value={favoriteStationId}
                         onChange={(event) => setFavoriteStationId(event.target.value)}
@@ -637,19 +634,35 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </p>
                 )}
 
-                {error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-900">{error}</p>}
-                {notice && <p role="status" className="rounded-lg border border-sky-300 bg-sky-50 p-3 text-sm font-medium text-sky-950">{t(notice)}</p>}
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full rounded-lg bg-slate-900 px-4 py-3 font-bold text-white hover:bg-slate-700 disabled:opacity-50"
-                >
-                  {isSubmitting ? t('Procesando…') : mode === 'login' ? t('Iniciar sesión') : mode === 'register' ? t('Crear cuenta') : t('Crear administrador')}
-                </button>
+                {mode !== 'register' && error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-900">{error}</p>}
+                {mode !== 'register' && notice && <p role="status" className="rounded-lg border border-sky-300 bg-sky-50 p-3 text-sm font-medium text-sky-950">{t(notice)}</p>}
+                {mode !== 'register' && (
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="min-h-11 w-full rounded-lg bg-slate-900 px-4 py-3 font-bold text-white hover:bg-slate-700 disabled:opacity-50"
+                  >
+                    {isSubmitting ? t('Procesando…') : mode === 'login' ? t('Iniciar sesión') : t('Crear administrador')}
+                  </button>
+                )}
               </form>
             </>
           )}
         </div>
+        {!currentUser && authView === 'auth' && mode === 'register' && (
+          <footer className="shrink-0 border-t border-slate-200 bg-white px-4 py-3 sm:px-5">
+            {error && <p role="alert" className="mb-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-900">{error}</p>}
+            {notice && <p role="status" className="mb-3 rounded-lg border border-sky-300 bg-sky-50 p-3 text-sm font-medium text-sky-950">{t(notice)}</p>}
+            <button
+              type="submit"
+              form="registration-form"
+              disabled={isSubmitting}
+              className="min-h-11 w-full rounded-lg bg-slate-900 px-4 py-3 font-bold text-white hover:bg-slate-700 disabled:opacity-50"
+            >
+              {isSubmitting ? t('Procesando…') : t('Crear cuenta')}
+            </button>
+          </footer>
+        )}
       </section>
     </div>
   );

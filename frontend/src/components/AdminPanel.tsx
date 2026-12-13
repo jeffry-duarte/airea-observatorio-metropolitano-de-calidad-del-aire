@@ -9,11 +9,12 @@ import {
   BellRing, Copy, LoaderCircle, RefreshCw, Save, Shield, Trash2, Users
 } from 'lucide-react';
 import type { Station } from '../data/airQualityData';
-import { LOCATION_OPTIONS } from '../data/locations';
+import { LocationSearchSelect } from './LocationSearchSelect';
 import {
   AdminDashboardData, requestAdminJson, SiteNotice
 } from '../data/siteConfig';
 import type { UserProfile } from '../types/auth';
+import { useLanguage } from '../i18n';
 
 type AdminSection = 'users' | 'invites' | 'notices';
 type EditableUser = AdminDashboardData['users'][number];
@@ -40,6 +41,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   currentUser,
   onSiteConfigChange
 }) => {
+  const { t } = useLanguage();
   const [section, setSection] = useState<AdminSection>('users');
   const [dashboard, setDashboard] = useState<AdminDashboardData | null>(null);
   const [userEdits, setUserEdits] = useState<Record<string, EditableUser>>({});
@@ -268,9 +270,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
       {error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">{error}</p>}
       {success && <p role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">{success}</p>}
-      <datalist id="admin-location-options">
-        {LOCATION_OPTIONS.map((location) => <option key={location} value={location} />)}
-      </datalist>
       {loading && !dashboard && <div className="flex items-center gap-2 p-8 text-slate-600 dark:text-slate-300"><LoaderCircle className="h-5 w-5 animate-spin" />Cargando información administrativa…</div>}
 
       {dashboard && section === 'users' && (
@@ -289,8 +288,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Nombre<input className={inputClass} value={edit.name} onChange={(event) => updateUser(user.id, { name: event.target.value })} /></label>
-                  <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Localidad<input list="admin-location-options" className={inputClass} value={edit.locality} onChange={(event) => updateUser(user.id, { locality: event.target.value })} /></label>
-                  <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Estación favorita<select className={inputClass} value={edit.favoriteStationId} onChange={(event) => updateUser(user.id, { favoriteStationId: event.target.value })}>{stations.map((station) => <option key={station.id} value={station.id}>{station.name}</option>)}</select></label>
+                  <div>
+                    <label htmlFor={`admin-location-${user.id}`} className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">{t('Zona de referencia')}</label>
+                    <LocationSearchSelect id={`admin-location-${user.id}`} inputClassName={inputClass} value={edit.locality} onChange={(locality) => updateUser(user.id, { locality })} />
+                  </div>
+                  <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">{t('Estación de monitoreo favorita')}<select className={inputClass} value={edit.favoriteStationId} onChange={(event) => updateUser(user.id, { favoriteStationId: event.target.value })}>{stations.map((station) => <option key={station.id} value={station.id}>{station.name}</option>)}</select></label>
                   <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Perfil de salud<select className={inputClass} value={edit.healthProfile} onChange={(event) => updateUser(user.id, { healthProfile: event.target.value as EditableUser['healthProfile'] })}><option value="general">Población general</option><option value="cyclist">Ciclista</option><option value="respiratory">Sensibilidad respiratoria</option><option value="elderly">Adulto mayor / niños</option></select></label>
                   <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Rol<select className={inputClass} value={edit.role} disabled={user.id === currentUser.id || user.role === 'superadmin'} onChange={(event) => updateUser(user.id, { role: event.target.value as EditableUser['role'] })}><option value="citizen">Ciudadano</option><option value="admin">Administrador</option><option value="superadmin">Superadministrador</option></select></label>
                   <label className="flex items-center gap-2 self-end pb-2 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" checked={edit.notificationsEnabled} onChange={(event) => updateUser(user.id, { notificationsEnabled: event.target.checked })} />Notificaciones habilitadas</label>
