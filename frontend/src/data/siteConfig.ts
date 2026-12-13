@@ -1,3 +1,9 @@
+/**
+ * @license
+ * Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 import type { Station } from './airQualityData';
 import { apiFetch } from '../api';
 
@@ -40,7 +46,7 @@ export interface AdminDashboardData extends SiteConfig {
     favoriteStationId: string;
     healthProfile: 'general' | 'cyclist' | 'respiratory' | 'elderly';
     notificationsEnabled: boolean;
-    role: 'citizen' | 'admin';
+    role: 'citizen' | 'admin' | 'superadmin';
     avatarColor: string;
     createdAt: string | null;
   }>;
@@ -101,9 +107,16 @@ export async function requestAdminJson<T>(
       ...init.headers
     }
   });
-  const body = await response.json() as { error?: string } & T;
+  const body = await response.json().catch(() => ({})) as {
+    detail?: string;
+    error?: string;
+  } & T;
   if (!response.ok) {
-    throw new Error(body.error || `La operación administrativa falló (${response.status}).`);
+    throw new Error(
+      body.error
+      || body.detail
+      || `La operación administrativa falló (${response.status}).`
+    );
   }
   return body;
 }

@@ -1,3 +1,6 @@
+# Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+# SPDX-License-Identifier: Apache-2.0
+
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -13,7 +16,7 @@ class AdminUserUpdateRequest(AdminRequest):
     favoriteStationId: str = Field(min_length=1, max_length=80)
     healthProfile: Literal["general", "cyclist", "respiratory", "elderly"]
     notificationsEnabled: bool
-    role: Literal["citizen", "admin"]
+    role: Literal["citizen", "admin", "superadmin"]
 
 
 class NoticeRequest(AdminRequest):

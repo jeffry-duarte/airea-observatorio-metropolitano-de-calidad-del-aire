@@ -1,3 +1,9 @@
+/**
+ * @license
+ * Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
 export type Language = 'es' | 'en';
@@ -10,6 +16,9 @@ const englishTranslations: Record<string, string> = {
   'Cambiar idioma a inglés': 'Switch language to English',
   'Cambiar idioma a español': 'Switch language to Spanish',
   'Idioma': 'Language',
+  'Localidad, municipio o barrio': 'Locality, municipality, or neighborhood',
+  'Elige una opción o escribe tu barrio o sitio.': 'Choose an option or enter your neighborhood or place.',
+  'Cambios guardados correctamente.': 'Changes saved successfully.',
   'Opciones': 'Options',
   'Inicio': 'Home',
   'Red de estaciones': 'Station network',

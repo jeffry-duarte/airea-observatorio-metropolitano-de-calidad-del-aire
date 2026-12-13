@@ -1,3 +1,9 @@
+/**
+ * @license
+ * Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 import React, { useState, useMemo } from 'react';
 import { Station } from '../data/airQualityData';
 import { AirDataStatus, getUsAqiCategory, getUsAqiColor, LiveAirReadings } from '../data/liveAirQuality';

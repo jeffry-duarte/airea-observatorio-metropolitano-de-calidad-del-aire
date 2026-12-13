@@ -1,3 +1,6 @@
+# Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+# SPDX-License-Identifier: Apache-2.0
+
 import time
 from collections.abc import Mapping
 from typing import Any
@@ -11,6 +14,7 @@ from backend.airea_api.core.config import (
     SESSION_COOKIE,
     SESSION_LIFETIME_SECONDS,
     SECURE_COOKIES,
+    SUPERADMIN_EMAIL,
 )
 from backend.airea_api.db.database import database_dependency
 from backend.airea_api.repositories import users
@@ -114,9 +118,23 @@ def get_current_user(
 def get_admin_user(
     user: Mapping[str, Any] = Depends(get_current_user),
 ) -> Mapping[str, Any]:
-    if user["role"] != "admin":
+    if user["role"] not in {"admin", "superadmin"}:
         raise HTTPException(
             status_code=403,
             detail="Solo una persona administradora puede invitar a otra.",
+        )
+    return user
+
+
+def get_superadmin_user(
+    user: Mapping[str, Any] = Depends(get_current_user),
+) -> Mapping[str, Any]:
+    if (
+        user["role"] != "superadmin"
+        or user["email"].strip().lower() != SUPERADMIN_EMAIL
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Esta acción requiere la cuenta superadministradora.",
         )
     return user

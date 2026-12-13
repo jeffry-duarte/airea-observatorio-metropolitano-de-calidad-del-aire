@@ -1,8 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 import React, { useEffect, useState } from 'react';
 import { apiFetch } from '../api';
 import { Lock, LogOut, User, X } from 'lucide-react';
 import { UserProfile, HEALTH_PROFILE_LABELS } from '../types/auth';
 import { Station } from '../data/airQualityData';
+import { LOCATION_OPTIONS } from '../data/locations';
 import { useLanguage } from '../i18n';
 
 interface AuthModalProps {
@@ -230,6 +237,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const saveProfile = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
+    setNotice('');
     setIsSubmitting(true);
     try {
       const response = await apiFetch('/api/auth/profile', {
@@ -240,6 +248,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       const result = await response.json() as { user?: UserProfile; error?: string };
       if (!response.ok || !result.user) throw new Error(result.error || 'No se pudo guardar el perfil.');
       onUpdateUser(result.user);
+      setNotice('Cambios guardados correctamente.');
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'No se pudo guardar el perfil.');
     } finally {
@@ -376,20 +385,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <div className="mb-5 rounded-lg bg-slate-50 p-4">
                 <p className="font-semibold text-slate-900">{currentUser.name}</p>
                 <p className="text-sm text-slate-700">{currentUser.email}</p>
-                {currentUser.role === 'admin' && (
+                {(currentUser.role === 'admin' || currentUser.role === 'superadmin') && (
                   <p className="mt-2 inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900">
-                    {t('Administrador')}
+                    {t(currentUser.role === 'superadmin' ? 'Superadministrador' : 'Administrador')}
                   </p>
                 )}
               </div>
               <form onSubmit={(event) => void saveProfile(event)} className="mb-5 space-y-4">
                 <label className="block text-sm font-semibold text-slate-900">
-                  {t('Localidad o municipio')}
+                  {t('Localidad, municipio o barrio')}
                   <input
                     required maxLength={100} value={locality}
                     onChange={(event) => setLocality(event.target.value)}
+                    list="airea-location-options"
                     className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900"
                   />
+                  <datalist id="airea-location-options">
+                    {LOCATION_OPTIONS.map((location) => <option key={location} value={location} />)}
+                  </datalist>
+                  <span className="mt-1 block text-xs font-normal text-slate-600">
+                    {t('Elige una opción o escribe tu barrio o sitio.')}
+                  </span>
                 </label>
                 <label className="block text-sm font-semibold text-slate-900">
                   {t('Zona de referencia')}
@@ -431,7 +447,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   {isSubmitting ? t('Guardando…') : t('Guardar cambios')}
                 </button>
               </form>
-              {currentUser.role === 'admin' && (
+              {(currentUser.role === 'admin' || currentUser.role === 'superadmin') && (
                 <div className="mb-5 rounded-lg border border-emerald-300 bg-emerald-50 p-4">
                   <h3 className="font-bold text-emerald-950">{t('Invitar a una persona administradora')}</h3>
                   <p className="mt-1 text-sm text-emerald-950">
@@ -545,12 +561,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 {mode !== 'login' && (
                   <div className="grid gap-4 sm:grid-cols-2">
                     <label className="block text-sm font-semibold text-slate-900">
-                      {t('Localidad o municipio')}
+                      {t('Localidad, municipio o barrio')}
                       <input
                         required maxLength={100} value={locality}
                         onChange={(event) => setLocality(event.target.value)}
+                        list="airea-location-options"
                         className="mt-1 block w-full rounded-lg border border-slate-400 px-3 py-2 text-slate-900"
                       />
+                      <datalist id="airea-location-options">
+                        {LOCATION_OPTIONS.map((location) => <option key={location} value={location} />)}
+                      </datalist>
+                      <span className="mt-1 block text-xs font-normal text-slate-600">
+                        {t('Elige una opción o escribe tu barrio o sitio.')}
+                      </span>
                     </label>
                     <label className="block text-sm font-semibold text-slate-900">
                       {t('Zona de referencia')}

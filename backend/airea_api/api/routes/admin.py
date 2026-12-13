@@ -1,3 +1,6 @@
+# Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+# SPDX-License-Identifier: Apache-2.0
+
 from collections.abc import Mapping
 from typing import Any
 
@@ -7,6 +10,7 @@ from sqlalchemy.engine import Connection
 from backend.airea_api.api.dependencies import (
     get_admin_user,
     get_database,
+    get_superadmin_user,
     verify_same_origin,
 )
 from backend.airea_api.core.rate_limit import rate_limit
@@ -146,7 +150,7 @@ def delete_notice(
 def update_station(
     station_id: str,
     payload: StationOverrideRequest,
-    _admin: Mapping[str, Any] = Depends(get_admin_user),
+    _admin: Mapping[str, Any] = Depends(get_superadmin_user),
     connection: Connection = Depends(get_database),
 ) -> dict:
     return {
@@ -162,7 +166,7 @@ def update_station(
 )
 def reset_station(
     station_id: str,
-    _admin: Mapping[str, Any] = Depends(get_admin_user),
+    _admin: Mapping[str, Any] = Depends(get_superadmin_user),
     connection: Connection = Depends(get_database),
 ) -> dict[str, bool]:
     admin_service.reset_station(connection, station_id)
@@ -175,7 +179,7 @@ def reset_station(
 )
 def update_thresholds(
     payload: AirQualityThresholdsRequest,
-    _admin: Mapping[str, Any] = Depends(get_admin_user),
+    _admin: Mapping[str, Any] = Depends(get_superadmin_user),
     connection: Connection = Depends(get_database),
 ) -> dict:
     return {"thresholds": admin_service.save_thresholds(connection, payload)}

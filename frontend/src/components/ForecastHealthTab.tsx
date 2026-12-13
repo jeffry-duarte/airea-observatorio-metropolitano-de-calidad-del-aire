@@ -1,3 +1,9 @@
+/**
+ * @license
+ * Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowRight, Baby, CheckCircle, HeartPulse, Info, ShieldAlert, TrendingUp, Wind } from 'lucide-react';
 import { HEALTH_GUIDELINES, Station } from '../data/airQualityData';
