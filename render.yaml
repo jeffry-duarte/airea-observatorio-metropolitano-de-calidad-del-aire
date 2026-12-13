@@ -3,6 +3,7 @@ services:
     name: airea-observatorio
     runtime: docker
     plan: free
+    branch: main
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
