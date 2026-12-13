@@ -1,3 +1,9 @@
+/**
+ * @license
+ * Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import { LanguageProvider } from './i18n';

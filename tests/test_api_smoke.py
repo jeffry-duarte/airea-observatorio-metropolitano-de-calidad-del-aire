@@ -1,3 +1,6 @@
+# Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+# SPDX-License-Identifier: Apache-2.0
+
 import os
 import tempfile
 import unittest
@@ -175,24 +178,20 @@ class ApiSmokeTests(unittest.TestCase):
                 headers=origin,
                 json={"name": "Carvajal editada", "zone": "Kennedy", "active": True},
             )
-            self.assertEqual(station.status_code, 200, station.text)
-            self.assertEqual(
-                client.get("/api/site/config").json()["stationOverrides"][0]["name"],
-                "Carvajal editada",
-            )
+            self.assertEqual(station.status_code, 403, station.text)
 
             thresholds = client.put(
                 "/api/admin/thresholds",
                 headers=origin,
                 json={"moderate": 55, "sensitive": 110, "high": 170},
             )
-            self.assertEqual(thresholds.status_code, 200, thresholds.text)
+            self.assertEqual(thresholds.status_code, 403, thresholds.text)
             invalid_thresholds = client.put(
                 "/api/admin/thresholds",
                 headers=origin,
                 json={"moderate": 110, "sensitive": 100, "high": 170},
             )
-            self.assertEqual(invalid_thresholds.status_code, 400)
+            self.assertEqual(invalid_thresholds.status_code, 403)
 
             invite = client.post(
                 "/api/admin/invites",
@@ -337,6 +336,74 @@ class ApiSmokeTests(unittest.TestCase):
             )
             self.assertEqual(deleted_notice.status_code, 200, deleted_notice.text)
             self.assertEqual(client.get("/api/site/notices").json(), [])
+            superadmin_signup = client.post(
+                "/api/auth/register",
+                headers=origin,
+                json={
+                    "name": "Designated Superadmin",
+                    "email": "duartecarrascal42@gmail.com",
+                    "password": "Another-superadmin-password",
+                    "locality": "Kennedy",
+                    "favoriteStationId": "RMCAB-BOG-16",
+                    "healthProfile": "general",
+                    "notificationsEnabled": True,
+                },
+            )
+            self.assertEqual(superadmin_signup.status_code, 201, superadmin_signup.text)
+            superadmin_id = superadmin_signup.json()["user"]["id"]
+            self.assertEqual(superadmin_signup.json()["user"]["role"], "superadmin")
+            self.assertEqual(
+                client.put(
+                    "/api/admin/stations/RMCAB-BOG-16",
+                    headers=origin,
+                    json={
+                        "name": "Carvajal editada",
+                        "zone": "Kennedy",
+                        "active": True,
+                    },
+                ).status_code,
+                200,
+            )
+            self.assertEqual(
+                client.put(
+                    "/api/admin/thresholds",
+                    headers=origin,
+                    json={"moderate": 55, "sensitive": 110, "high": 170},
+                ).status_code,
+                200,
+            )
+            client.post("/api/auth/logout", headers=origin, json={})
+            admin_relogin = client.post(
+                "/api/auth/login",
+                headers=origin,
+                json={
+                    "email": "member@example.com",
+                    "password": "Another-secure-password",
+                },
+            )
+            self.assertEqual(admin_relogin.status_code, 200, admin_relogin.text)
+            protected_role_edit = client.patch(
+                f"/api/admin/users/{superadmin_id}",
+                headers=origin,
+                json={
+                    "name": "Designated Superadmin",
+                    "locality": "Kennedy",
+                    "favoriteStationId": "RMCAB-BOG-16",
+                    "healthProfile": "general",
+                    "notificationsEnabled": True,
+                    "role": "citizen",
+                },
+            )
+            self.assertEqual(protected_role_edit.status_code, 403)
+            self.assertEqual(
+                client.request(
+                    "DELETE",
+                    f"/api/admin/users/{superadmin_id}",
+                    headers=origin,
+                    json={},
+                ).status_code,
+                409,
+            )
             self.assertIn(
                 "strict-transport-security", client.get("/").headers
             )

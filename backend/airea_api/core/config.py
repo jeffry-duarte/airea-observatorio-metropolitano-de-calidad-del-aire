@@ -1,3 +1,6 @@
+# Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+# SPDX-License-Identifier: Apache-2.0
+
 import os
 from pathlib import Path
 
@@ -64,6 +67,7 @@ SESSION_COOKIE = "airea_session"
 SESSION_LIFETIME_SECONDS = 60 * 60 * 24
 JWT_SECRET = os.getenv("SECRET_KEY") or os.getenv("AIREA_JWT_SECRET", "")
 ALLOWED_HEALTH_PROFILES = {"general", "cyclist", "respiratory", "elderly"}
+SUPERADMIN_EMAIL = "duartecarrascal42@gmail.com"
 EMAIL_PATTERN = r"^[^\s@]+@[^\s@]+\.[^\s@]+$"
 OPEN_METEO_API_KEY = os.getenv("OPEN_METEO_API_KEY", "").strip()
 AIR_QUALITY_API = (

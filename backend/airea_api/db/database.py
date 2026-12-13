@@ -1,7 +1,11 @@
+# Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+# SPDX-License-Identifier: Apache-2.0
+
 import os
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import Request
 from sqlalchemy import create_engine, event
@@ -12,6 +16,7 @@ from backend.airea_api.db.migrations.runner import upgrade_database
 from backend.airea_api.core.config import (
     IS_PRODUCTION,
     DATABASE_PATH,
+    SUPABASE_AUTH_URL,
     SUPABASE_DATABASE_URL,
     TEST_DATABASE_URL,
 )
@@ -32,13 +37,14 @@ def _database_url() -> str | URL:
     if SUPABASE_DATABASE_URL:
         url = SUPABASE_DATABASE_URL
         if url.startswith("postgres://"):
-            return "postgresql+psycopg://" + url.removeprefix("postgres://")
-        if url.startswith("postgresql://"):
-            return "postgresql+psycopg://" + url.removeprefix("postgresql://")
-        if not url.startswith("postgresql+psycopg://"):
+            url = "postgresql+psycopg://" + url.removeprefix("postgres://")
+        elif url.startswith("postgresql://"):
+            url = "postgresql+psycopg://" + url.removeprefix("postgresql://")
+        elif not url.startswith("postgresql+psycopg://"):
             raise RuntimeError(
                 "SUPABASE_DATABASE_URL debe ser una URL PostgreSQL de Supabase."
             )
+        _validate_supabase_project(url)
         return url
 
     if not IS_PRODUCTION:
@@ -49,6 +55,32 @@ def _database_url() -> str | URL:
     raise RuntimeError(
         f"Configura SUPABASE_DATABASE_URL para ejecutar el backend en {environment}."
     )
+
+
+def _validate_supabase_project(database_url: str) -> None:
+    if not SUPABASE_AUTH_URL:
+        return
+
+    auth_host = urlsplit(SUPABASE_AUTH_URL).hostname or ""
+    database = urlsplit(database_url)
+    database_host = database.hostname or ""
+    auth_ref = (
+        auth_host.split(".", maxsplit=1)[0]
+        if auth_host.endswith(".supabase.co")
+        else None
+    )
+    database_ref = None
+    if database_host.startswith("db.") and database_host.endswith(".supabase.co"):
+        database_ref = database_host.split(".", maxsplit=2)[1]
+    elif database_host.endswith(".pooler.supabase.com"):
+        username_prefix, separator, username_ref = (database.username or "").partition(".")
+        if username_prefix == "postgres" and separator:
+            database_ref = username_ref
+
+    if auth_ref and database_ref and auth_ref != database_ref:
+        raise RuntimeError(
+            "SUPABASE_URL y DATABASE_URL/SUPABASE_DATABASE_URL deben pertenecer al mismo proyecto."
+        )
 
 
 def _normalize_postgres_url(url: str) -> str:

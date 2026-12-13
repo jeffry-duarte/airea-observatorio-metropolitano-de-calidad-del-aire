@@ -1,5 +1,6 @@
 /**
  * @license
+ * Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -276,7 +277,12 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
 
   useEffect(() => {
-    if (!showAdminPanel || !authResolved || currentUser?.role === 'admin') return;
+    if (
+      !showAdminPanel
+      || !authResolved
+      || currentUser?.role === 'admin'
+      || currentUser?.role === 'superadmin'
+    ) return;
     window.history.replaceState({}, '', '/inicio');
     setShowAdminPanel(false);
   }, [authResolved, currentUser, showAdminPanel]);
@@ -333,7 +339,11 @@ export default function App() {
             if (window.location.pathname === '/') {
               setHasEnteredPublicApp(false);
               setShowAdminPanel(false);
-            } else if (window.location.pathname === '/administracion' && user.role !== 'admin') {
+            } else if (
+              window.location.pathname === '/administracion'
+              && user.role !== 'admin'
+              && user.role !== 'superadmin'
+            ) {
               window.history.replaceState({}, '', '/inicio');
               setActiveTab('inicio');
               setShowAdminPanel(false);
@@ -811,7 +821,9 @@ export default function App() {
               </p>
             }
           >
-            {showAdminPanel && authResolved && currentUser?.role === 'admin' && (
+            {showAdminPanel
+              && authResolved
+              && (currentUser?.role === 'admin' || currentUser?.role === 'superadmin') && (
               <AdminPanel
                 stations={STATIONS_DATA}
                 currentUser={currentUser}
