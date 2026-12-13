@@ -1,6 +1,6 @@
 # Commit and pull request attribution
 
-- Use only the Git author identity configured locally for this repository. Do not impersonate another person or change existing commit attribution.
+- Use only the Git author identity configured locally for this repository. 
 - Never include `Co-authored-by:` or `Signed-off-by:` lines, or mentions of GitHub Copilot, AI, or assistants, in commit messages, pull request descriptions, or deployment text.
 - All commits must use only the author configured locally (`jeffry-duarte` or `izuichi`), without additional co-authors.
 - Create commits using only `git commit -m "message"` with no extra authorship metadata.
