@@ -1,3 +1,9 @@
+/**
+ * @license
+ * Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 import React, { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../api';
 import { ChevronDown, LoaderCircle, MapPin, Send, X } from 'lucide-react';
@@ -148,8 +154,6 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({
     event.preventDefault();
     const content = input.trim();
     if (!content || isSending) return;
-    const placeQueryAtStart = getMapPlaceQuery(content);
-    if (!placeQueryAtStart && isConfigured !== true) return;
     if (isLiveTracking && !gpsLocation) {
       setError('Esperando la primera ubicación GPS. Inténtalo de nuevo en unos segundos.');
       return;
@@ -431,7 +435,6 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({
                 disabled={
                   isSending
                   || !input.trim()
-                  || (isConfigured !== true && !getMapPlaceQuery(input.trim()))
                 }
                 className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-emerald-400 dark:text-slate-950 dark:hover:bg-emerald-300"
                 aria-label={t('Enviar pregunta')}

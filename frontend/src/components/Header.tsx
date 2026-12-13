@@ -1,3 +1,9 @@
+/**
+ * @license
+ * Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX, Eye, Bell, RefreshCw, Sun, Moon, User, Shield, Menu, X, LogIn, LogOut } from 'lucide-react';
 import { UserProfile } from '../types/auth';
@@ -322,7 +328,7 @@ export const Header: React.FC<HeaderProps> = ({
                   )}
                   {currentUser ? `${t('Mi perfil')} (${currentUser.name.split(' ')[0]})` : t('Iniciar sesión o crear cuenta')}
                 </button>
-                {currentUser?.role === 'admin' && (
+                {(currentUser?.role === 'admin' || currentUser?.role === 'superadmin') && (
                   <button
                     type="button"
                     onClick={() => {

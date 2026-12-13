@@ -1,15 +1,21 @@
+/**
+ * @license
+ * Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  BellRing, Check, Copy, LoaderCircle, RefreshCw, Save, Shield, Trash2, Users
+  BellRing, Copy, LoaderCircle, RefreshCw, Save, Shield, Trash2, Users
 } from 'lucide-react';
 import type { Station } from '../data/airQualityData';
+import { LOCATION_OPTIONS } from '../data/locations';
 import {
-  AdminDashboardData, AirQualityThresholds, DEFAULT_SITE_THRESHOLDS,
-  requestAdminJson, SiteNotice, StationOverride
+  AdminDashboardData, requestAdminJson, SiteNotice
 } from '../data/siteConfig';
 import type { UserProfile } from '../types/auth';
 
-type AdminSection = 'users' | 'invites' | 'notices' | 'stations' | 'thresholds';
+type AdminSection = 'users' | 'invites' | 'notices';
 type EditableUser = AdminDashboardData['users'][number];
 
 interface AdminPanelProps {
@@ -37,8 +43,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [section, setSection] = useState<AdminSection>('users');
   const [dashboard, setDashboard] = useState<AdminDashboardData | null>(null);
   const [userEdits, setUserEdits] = useState<Record<string, EditableUser>>({});
-  const [stationEdits, setStationEdits] = useState<Record<string, StationOverride>>({});
-  const [thresholds, setThresholds] = useState<AirQualityThresholds>(DEFAULT_SITE_THRESHOLDS);
   const [inviteEmail, setInviteEmail] = useState('');
   const [createdInvite, setCreatedInvite] = useState('');
   const [noticeDraft, setNoticeDraft] = useState(EMPTY_NOTICE);
@@ -48,7 +52,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const adminCount = useMemo(
-    () => dashboard?.users.filter((user) => user.role === 'admin').length ?? 0,
+    () => dashboard?.users.filter(
+      (user) => user.role === 'admin' || user.role === 'superadmin'
+    ).length ?? 0,
     [dashboard]
   );
 
@@ -59,23 +65,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       const data = await requestAdminJson<AdminDashboardData>('/api/admin/dashboard');
       setDashboard(data);
       setUserEdits(Object.fromEntries(data.users.map((user) => [user.id, { ...user }])));
-      const overrides = Object.fromEntries(data.stationOverrides.map((item) => [item.stationId, item]));
-      setStationEdits(Object.fromEntries(stations.map((station) => [
-        station.id,
-        overrides[station.id] ?? {
-          stationId: station.id,
-          name: station.name,
-          zone: station.zone,
-          active: true
-        }
-      ])));
-      setThresholds(data.thresholds);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'No se pudo cargar el panel.');
     } finally {
       setLoading(false);
     }
-  }, [stations]);
+  }, []);
 
   useEffect(() => {
     void loadDashboard();
@@ -232,72 +227,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
   };
 
-  const saveStation = async (stationId: string) => {
-    const station = stationEdits[stationId];
-    if (!station) return;
-    setSavingKey(`station:${stationId}`);
-    setError('');
-    setSuccess('');
-    try {
-      await requestAdminJson(`/api/admin/stations/${encodeURIComponent(stationId)}`, {
-        method: 'PUT',
-        body: JSON.stringify({ name: station.name, zone: station.zone, active: station.active })
-      });
-      setSuccess(`Se actualizó ${station.name}.`);
-      await loadDashboard();
-      await onSiteConfigChange();
-    } catch (stationError) {
-      setError(stationError instanceof Error ? stationError.message : 'No se pudo actualizar la estación.');
-    } finally {
-      setSavingKey('');
-    }
-  };
-
-  const resetStation = async (station: Station) => {
-    if (!window.confirm(`¿Restablecer los datos originales de ${station.name}?`)) return;
-    setSavingKey(`station:${station.id}`);
-    setError('');
-    try {
-      await requestAdminJson(`/api/admin/stations/${encodeURIComponent(station.id)}`, {
-        method: 'DELETE',
-        body: JSON.stringify({})
-      });
-      setSuccess(`Se restablecieron los datos originales de ${station.name}.`);
-      await loadDashboard();
-      await onSiteConfigChange();
-    } catch (resetError) {
-      setError(resetError instanceof Error ? resetError.message : 'No se pudo restablecer la estación.');
-    } finally {
-      setSavingKey('');
-    }
-  };
-
-  const saveThresholds = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setSavingKey('thresholds');
-    setError('');
-    setSuccess('');
-    try {
-      await requestAdminJson('/api/admin/thresholds', {
-        method: 'PUT',
-        body: JSON.stringify(thresholds)
-      });
-      setSuccess('Se guardaron los umbrales de alerta.');
-      await loadDashboard();
-      await onSiteConfigChange();
-    } catch (thresholdError) {
-      setError(thresholdError instanceof Error ? thresholdError.message : 'No se pudieron guardar los umbrales.');
-    } finally {
-      setSavingKey('');
-    }
-  };
-
   const sections = useMemo(() => [
     { id: 'users' as const, label: 'Usuarios', icon: Users },
     { id: 'invites' as const, label: 'Invitaciones', icon: Shield },
-    { id: 'notices' as const, label: 'Avisos', icon: BellRing },
-    { id: 'stations' as const, label: 'Estaciones', icon: RefreshCw },
-    { id: 'thresholds' as const, label: 'Umbrales', icon: Check }
+    { id: 'notices' as const, label: 'Avisos', icon: BellRing }
   ], []);
 
   return (
@@ -335,6 +268,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
       {error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">{error}</p>}
       {success && <p role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">{success}</p>}
+      <datalist id="admin-location-options">
+        {LOCATION_OPTIONS.map((location) => <option key={location} value={location} />)}
+      </datalist>
       {loading && !dashboard && <div className="flex items-center gap-2 p-8 text-slate-600 dark:text-slate-300"><LoaderCircle className="h-5 w-5 animate-spin" />Cargando información administrativa…</div>}
 
       {dashboard && section === 'users' && (
@@ -353,10 +289,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Nombre<input className={inputClass} value={edit.name} onChange={(event) => updateUser(user.id, { name: event.target.value })} /></label>
-                  <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Localidad<input className={inputClass} value={edit.locality} onChange={(event) => updateUser(user.id, { locality: event.target.value })} /></label>
+                  <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Localidad<input list="admin-location-options" className={inputClass} value={edit.locality} onChange={(event) => updateUser(user.id, { locality: event.target.value })} /></label>
                   <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Estación favorita<select className={inputClass} value={edit.favoriteStationId} onChange={(event) => updateUser(user.id, { favoriteStationId: event.target.value })}>{stations.map((station) => <option key={station.id} value={station.id}>{station.name}</option>)}</select></label>
                   <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Perfil de salud<select className={inputClass} value={edit.healthProfile} onChange={(event) => updateUser(user.id, { healthProfile: event.target.value as EditableUser['healthProfile'] })}><option value="general">Población general</option><option value="cyclist">Ciclista</option><option value="respiratory">Sensibilidad respiratoria</option><option value="elderly">Adulto mayor / niños</option></select></label>
-                  <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Rol<select className={inputClass} value={edit.role} disabled={user.id === currentUser.id} onChange={(event) => updateUser(user.id, { role: event.target.value as EditableUser['role'] })}><option value="citizen">Ciudadano</option><option value="admin">Administrador</option></select></label>
+                  <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Rol<select className={inputClass} value={edit.role} disabled={user.id === currentUser.id || user.role === 'superadmin'} onChange={(event) => updateUser(user.id, { role: event.target.value as EditableUser['role'] })}><option value="citizen">Ciudadano</option><option value="admin">Administrador</option><option value="superadmin">Superadministrador</option></select></label>
                   <label className="flex items-center gap-2 self-end pb-2 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" checked={edit.notificationsEnabled} onChange={(event) => updateUser(user.id, { notificationsEnabled: event.target.checked })} />Notificaciones habilitadas</label>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -367,6 +303,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200 dark:hover:bg-red-950"
                       disabled={
                         savingKey === `delete-user:${user.id}`
+                        || user.role === 'superadmin'
                         || (user.role === 'admin' && adminCount <= 1)
                       }
                       onClick={() => void deleteUser(user)}
@@ -408,36 +345,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
       )}
 
-      {dashboard && section === 'stations' && (
-        <div className="space-y-3">
-          <div className={cardClass}><h2 className="font-bold text-slate-900 dark:text-white">Metadatos de estaciones</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Estos cambios solo editan nombre, zona y visibilidad. Nunca alteran las mediciones ni coordenadas de las fuentes.</p></div>
-          {stations.map((station) => {
-            const edit = stationEdits[station.id] ?? { stationId: station.id, name: station.name, zone: station.zone, active: true };
-            const activeCount = Object.values(stationEdits).filter((item) => item.active).length;
-            return <article key={station.id} className={`${cardClass} grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.4fr_auto_auto] lg:items-end`}>
-              <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Nombre<input className={inputClass} value={edit.name} onChange={(event) => setStationEdits((current) => ({ ...current, [station.id]: { ...edit, name: event.target.value } }))} /></label>
-              <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Zona/localidad<input className={inputClass} value={edit.zone} onChange={(event) => setStationEdits((current) => ({ ...current, [station.id]: { ...edit, zone: event.target.value } }))} /></label>
-              <label className="flex items-center gap-2 pb-2 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" checked={edit.active} disabled={edit.active && activeCount <= 1} onChange={(event) => setStationEdits((current) => ({ ...current, [station.id]: { ...edit, active: event.target.checked } }))} />Visible</label>
-              <div className="flex gap-2"><button type="button" className={buttonClass} disabled={savingKey === `station:${station.id}`} onClick={() => void saveStation(station.id)}><Save className="h-4 w-4" />Guardar</button><button type="button" className="rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600" disabled={savingKey === `station:${station.id}`} onClick={() => void resetStation(station)}>Restablecer</button></div>
-            </article>;
-          })}
-        </div>
-      )}
-
-      {dashboard && section === 'thresholds' && (
-        <form onSubmit={(event) => void saveThresholds(event)} className={`${cardClass} max-w-2xl space-y-4`}>
-          <div><h2 className="font-bold text-slate-900 dark:text-white">Umbrales de avisos de calidad del aire</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Se usan en las opciones de aviso de la interfaz. No modifican el índice de las fuentes ni representan una norma sanitaria oficial.</p></div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {([
-              ['moderate', 'Moderado'],
-              ['sensitive', 'Grupos sensibles'],
-              ['high', 'Alto']
-            ] as const).map(([key, label]) => <label key={key} className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">{label}<input type="number" min={1} max={500} required className={inputClass} value={thresholds[key]} onChange={(event) => setThresholds((current) => ({ ...current, [key]: Number(event.target.value) }))} /></label>)}
-          </div>
-          <p className="text-xs text-slate-500">Deben estar en orden ascendente (moderado &lt; grupos sensibles &lt; alto).</p>
-          <div className="flex flex-wrap gap-2"><button type="submit" className={buttonClass} disabled={savingKey === 'thresholds'}><Save className="h-4 w-4" />Guardar umbrales</button><button type="button" className="rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600" onClick={() => setThresholds(DEFAULT_SITE_THRESHOLDS)}>Restaurar valores iniciales</button></div>
-        </form>
-      )}
     </section>
   );
 };

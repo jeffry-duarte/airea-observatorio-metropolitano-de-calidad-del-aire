@@ -76,3 +76,6 @@ En desarrollo, ejecuta `npm run dev` desde `frontend` y abre `http://127.0.0.1:3
 - Usar `archive/` para prototipos o versiones antiguas que no formen parte de la app activa.
 
 La aplicación continúa funcionando con esta separación de carpetas, siempre que `frontend/` y `backend/` se usen de forma independiente y se respeten sus rutas y variables de entorno.
+
+## Licencia
+Este proyecto se distribuye bajo la Licencia Apache 2.0. Consulta el archivo [LICENSE](./LICENSE) para más detalles.

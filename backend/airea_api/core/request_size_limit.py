@@ -1,3 +1,6 @@
+# Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+# SPDX-License-Identifier: Apache-2.0
+
 class RequestSizeLimitMiddleware:
     def __init__(self, app, max_body_size: int = 10 * 1024):
         self.app = app

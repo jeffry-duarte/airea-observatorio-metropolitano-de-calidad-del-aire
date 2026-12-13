@@ -1,3 +1,6 @@
+# Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+# SPDX-License-Identifier: Apache-2.0
+
 import re
 import time
 from collections.abc import Mapping
@@ -12,6 +15,7 @@ from backend.airea_api.core.config import (
     ADMIN_SETUP_TOKEN,
     ALLOWED_HEALTH_PROFILES,
     EMAIL_PATTERN,
+    SUPERADMIN_EMAIL,
     SUPABASE_AUTH_KEY,
     SUPABASE_AUTH_URL,
 )
@@ -41,7 +45,7 @@ def serialize_user(row: Mapping[str, Any]) -> dict[str, str | bool]:
         "healthProfile": row["health_profile"],
         "notificationsEnabled": bool(row["notifications_enabled"]),
         "role": row["role"],
-        "avatarColor": "#14532d" if row["role"] == "admin" else "#0F172A",
+        "avatarColor": "#14532d" if row["role"] in {"admin", "superadmin"} else "#0F172A",
     }
 
 
@@ -251,7 +255,9 @@ def _ensure_auth_profile(
     if row:
         profile_id = row["id"]
         users.mark_supabase_auth(connection, profile_id)
-        if promote_to_admin:
+        if email.lower() == SUPERADMIN_EMAIL:
+            users.update_role(connection, profile_id, "superadmin")
+        elif promote_to_admin:
             users.update_role(connection, profile_id, "admin")
     else:
         raw_name = (fields or {}).get("name") or metadata.get("name") or metadata.get("full_name")
@@ -296,7 +302,7 @@ def _ensure_auth_profile(
             favorite_station_id=favorite_station_id.strip(),
             health_profile=health_profile,
             notifications_enabled=notifications_enabled,
-            role=role,
+            role="superadmin" if email.lower() == SUPERADMIN_EMAIL else role,
         )
     row = users.find_by_id(connection, profile_id)
     if not row:

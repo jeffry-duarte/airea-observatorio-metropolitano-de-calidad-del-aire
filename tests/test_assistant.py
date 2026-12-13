@@ -1,3 +1,6 @@
+# Copyright 2026 Jeffry Andrés Duarte Carrascal, Luna Valentina Hernandez Solano, Duván Steven Rodríguez Rodríguez, María Paula Padilla Calderón
+# SPDX-License-Identifier: Apache-2.0
+
 import os
 import unittest
 from unittest.mock import patch
@@ -52,6 +55,15 @@ class AssistantGeminiTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Aceptable", answer)
         self.assertIn("estimado", answer)
 
+    def test_local_answer_only_uses_the_latest_user_message(self):
+        answer = assistant.build_local_answer([
+            assistant.ChatMessage(role="user", content="¿Qué significa AQI 52?"),
+            assistant.ChatMessage(role="assistant", content="Es una calidad aceptable."),
+            assistant.ChatMessage(role="user", content="¿Qué recomendaciones tienes para hoy?"),
+        ])
+
+        self.assertIsNone(answer)
+
     def test_local_answer_explains_map_usage(self):
         answer = assistant.build_local_answer([
             assistant.ChatMessage(role="user", content="¿Cómo usar el mapa?")
@@ -89,7 +101,11 @@ class AssistantGeminiTests(unittest.IsolatedAsyncioTestCase):
         client = FakeGeminiClient
         client.response = FakeResponse(payload={
             "candidates": [{
-                "content": {"parts": [{"text": "Respuesta de prueba"}]}
+                "content": {"parts": [
+                    {"text": "Respuesta de prueba"},
+                    {"inlineData": {"mimeType": "image/png", "data": "ignored"}},
+                    {"text": "con información adicional"},
+                ]}
             }]
         })
 
@@ -103,7 +119,10 @@ class AssistantGeminiTests(unittest.IsolatedAsyncioTestCase):
                 )
             )
 
-        self.assertEqual(result["answer"], "Respuesta de prueba")
+        self.assertEqual(
+            result["answer"],
+            "Respuesta de prueba\ncon información adicional",
+        )
         self.assertEqual(client.request_params["key"], "test-key")
 
     async def test_gemini_ignores_initial_assistant_greeting(self):

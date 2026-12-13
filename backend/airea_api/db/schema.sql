@@ -7,6 +7,8 @@ INSERT INTO roles (id, name) VALUES ('citizen', 'citizen')
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO roles (id, name) VALUES ('admin', 'admin')
 ON CONFLICT (id) DO NOTHING;
+INSERT INTO roles (id, name) VALUES ('superadmin', 'superadmin')
+ON CONFLICT (id) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
