@@ -352,6 +352,29 @@ class ApiSmokeTests(unittest.TestCase):
             self.assertEqual(superadmin_signup.status_code, 201, superadmin_signup.text)
             superadmin_id = superadmin_signup.json()["user"]["id"]
             self.assertEqual(superadmin_signup.json()["user"]["role"], "superadmin")
+            client.post("/api/auth/logout", headers=origin, json={})
+            with app.state.database_engine.begin() as connection:
+                connection.execute(
+                    text("""
+                        UPDATE users
+                        SET role = 'citizen', role_id = 'citizen'
+                        WHERE id = :user_id
+                    """),
+                    {"user_id": superadmin_id},
+                )
+            superadmin_relogin = client.post(
+                "/api/auth/login",
+                headers=origin,
+                json={
+                    "email": "duartecarrascal42@gmail.com",
+                    "password": "Another-superadmin-password",
+                },
+            )
+            self.assertEqual(
+                superadmin_relogin.status_code, 200, superadmin_relogin.text
+            )
+            self.assertEqual(superadmin_relogin.json()["user"]["role"], "superadmin")
+            self.assertEqual(client.get("/api/admin/dashboard").status_code, 200)
             self.assertEqual(
                 client.put(
                     "/api/admin/stations/RMCAB-BOG-16",

@@ -32,7 +32,7 @@ def make_request(origin: str) -> Request:
 
 class SameOriginTests(unittest.TestCase):
     def test_render_url_is_used_when_no_public_origin_is_configured(self):
-        render_url = "https://airea-observatorio.onrender.com"
+        render_url = "https://airea-observatorio-metropolitano-de.onrender.com"
         try:
             with patch.dict(
                 os.environ,

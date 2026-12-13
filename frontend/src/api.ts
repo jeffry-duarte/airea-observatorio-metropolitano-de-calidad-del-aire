@@ -6,7 +6,7 @@
 
 const configuredApiUrl = (
   import.meta.env.VITE_API_URL?.trim()
-  || (import.meta.env.DEV ? '' : 'https://airea-observatorio-metropolitano-de.onrender.com')
+  || ''
 ).replace(/\/+$/, '');
 
 export function apiUrl(path: string): string {
