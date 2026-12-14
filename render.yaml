@@ -38,5 +38,7 @@ services:
         value: HS256
       - key: FRONTEND_URL
         value: https://airea-jeffry-duarte.netlify.app
+      - key: AIREA_PUBLIC_ORIGINS
+        value: "https://airea-jeffry-duarte.netlify.app,https://airea-observatorio-metropolitano-de.onrender.com,https://airea-observatorio.onrender.com"
       - key: GEMINI_MODEL
         value: gemini-flash-lite-latest

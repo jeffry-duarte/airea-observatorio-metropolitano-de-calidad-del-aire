@@ -65,7 +65,16 @@ El inicio de sesión usa JWT HS256 en una cookie `HttpOnly`; la sesión sigue si
 
 ## Recuperación de contraseña
 
-La solicitud de recuperación envía el mensaje al correo que la persona escribe en el formulario. En **Authentication > URL Configuration** de Supabase, agrega el origen del frontend (incluidos los dominios locales usados en desarrollo) a las URL de redirección permitidas; el enlace del correo vuelve a ese sitio para completar el cambio de contraseña.
+La recuperación no usa una simulación: el backend solicita el correo a `POST /auth/v1/recover` y actualiza la contraseña en `PUT /auth/v1/user` con el token de recuperación que Supabase devuelve al abrir el enlace. Las pruebas automatizadas simulan las respuestas HTTP de Supabase; no envían correos reales.
+
+Para producción:
+
+1. En Render, configura `SUPABASE_URL` y `SUPABASE_ANON_KEY` con valores del mismo proyecto que `SUPABASE_DATABASE_URL`. Usa la clave pública `anon`/publishable, nunca `service_role`.
+2. En **Supabase > Authentication > URL Configuration**, configura el **Site URL** y agrega como **Redirect URLs** los orígenes exactos `https://airea-jeffry-duarte.netlify.app`, `https://airea-observatorio-metropolitano-de.onrender.com` y `https://airea-observatorio.onrender.com`. Agrega también los orígenes locales que uses en desarrollo. No uses comodines.
+3. En **Supabase > Authentication > Providers > Email**, habilita el proveedor de correo. Configura SMTP propio y un remitente verificado para entregar mensajes a cuentas reales; el SMTP de prueba de Supabase tiene restricciones de destinatarios y frecuencia.
+4. El `render.yaml` permite esos tres orígenes en `AIREA_PUBLIC_ORIGINS`. Si cambias los dominios, actualiza tanto esa variable como la lista de Redirect URLs en Supabase.
+
+El enlace vuelve al mismo origen desde el que se solicitó la recuperación. Si la API responde `403`, revisa `AIREA_PUBLIC_ORIGINS`; si la solicitud se acepta pero no llega el correo, revisa el proveedor Email, SMTP, el remitente y las Redirect URLs de Supabase.
 
 El inicio de sesión limita a ocho intentos por dirección IP cada 15 minutos. Si se alcanza el límite, la API responde `429` e indica cuánto esperar en la cabecera `Retry-After`.
 

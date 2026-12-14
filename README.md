@@ -49,8 +49,11 @@ in `backend/.env` using the project URL and public anon/publishable key from
 Supabase. Do not use the `service_role` key. The backend also needs
 `SUPABASE_DATABASE_URL` for the application profile and session tables.
 For password recovery, enable email delivery in Supabase Auth and add the
-frontend's exact origin to Supabase Auth's allowed Redirect URLs. Recovery
-links return to the same origin that requested them.
+Netlify and Render origins to Supabase Auth's allowed Redirect URLs. The
+Render backend accepts both exact origins through `AIREA_PUBLIC_ORIGINS`.
+Configure Supabase Auth email delivery/SMTP as well; recovery links return to
+the same origin that requested them. The backend calls Supabase Auth directly;
+automated tests mock that provider and do not verify real email delivery.
 
 Frontend:
 
