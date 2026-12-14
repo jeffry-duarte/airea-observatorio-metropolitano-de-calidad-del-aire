@@ -309,17 +309,17 @@ export const LandingHeroGate: React.FC<LandingHeroGateProps> = ({
             </div>
           ) : (
             /* Logged in state inside hero gate */
-            <div className="w-full space-y-3">
-              <div className="p-3 rounded-xl bg-[#F0F4F8] dark:bg-[#162236] border border-[#CFD8DC] dark:border-[#263750] flex items-center justify-between text-left">
+            <div className="landing-hero-user-state w-full space-y-3">
+              <div className="landing-hero-user-summary p-3 rounded-xl bg-[#F0F4F8] dark:bg-[#162236] border border-[#CFD8DC] dark:border-[#263750] flex items-center justify-between text-left">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-black dark:bg-white text-white dark:text-black flex items-center justify-center font-bold text-sm uppercase">
+                  <div className="landing-hero-avatar w-9 h-9 rounded-full bg-black dark:bg-white text-white dark:text-black flex items-center justify-center font-bold text-sm uppercase">
                     {currentUser.name.charAt(0)}
                   </div>
                   <div>
-                    <span className="font-bold text-sm text-black dark:text-white block font-sans">
+                    <span className="landing-hero-user-name font-bold text-sm text-black dark:text-white block font-sans">
                       {currentUser.name}
                     </span>
-                    <span className="text-xs font-mono text-[#546E7A] dark:text-[#90A4AE]">
+                    <span className="landing-hero-user-location text-xs font-mono text-[#546E7A] dark:text-[#90A4AE]">
                       {currentUser.locality}
                     </span>
                   </div>
