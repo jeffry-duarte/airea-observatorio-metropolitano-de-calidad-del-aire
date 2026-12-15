@@ -755,16 +755,16 @@ export default function App() {
           )}
         </Suspense>
         <Suspense fallback={null}>
-          {isAlertsOpen && (
-            <AlertsDataModal
-              isOpen={isAlertsOpen}
-              onClose={() => setIsAlertsOpen(false)}
-              stations={stations}
-              liveReadings={liveReadings}
-              thresholds={siteConfig.thresholds}
-              notices={siteConfig.notices}
-            />
-          )}
+          <AlertsDataModal
+            key={currentUser?.id ?? 'guest'}
+            isOpen={isAlertsOpen}
+            onClose={() => setIsAlertsOpen(false)}
+            userId={currentUser?.id ?? null}
+            stations={stations}
+            liveReadings={liveReadings}
+            thresholds={siteConfig.thresholds}
+            notices={siteConfig.notices}
+          />
           <AssistantWidget
             canUseUserLocation={Boolean(currentUser)}
             onLocatePlace={handleAssistantLocatePlace}
@@ -932,16 +932,16 @@ export default function App() {
         )}
 
         {/* Alerts and Open Data Modal Dialog */}
-        {isAlertsOpen && (
-          <AlertsDataModal
-            isOpen={isAlertsOpen}
-            onClose={() => setIsAlertsOpen(false)}
-            stations={stations}
-            liveReadings={liveReadings}
-            thresholds={siteConfig.thresholds}
-            notices={siteConfig.notices}
-          />
-        )}
+        <AlertsDataModal
+          key={currentUser?.id ?? 'guest'}
+          isOpen={isAlertsOpen}
+          onClose={() => setIsAlertsOpen(false)}
+          userId={currentUser?.id ?? null}
+          stations={stations}
+          liveReadings={liveReadings}
+          thresholds={siteConfig.thresholds}
+          notices={siteConfig.notices}
+        />
         <AssistantWidget
           canUseUserLocation={Boolean(currentUser)}
           onLocatePlace={handleAssistantLocatePlace}

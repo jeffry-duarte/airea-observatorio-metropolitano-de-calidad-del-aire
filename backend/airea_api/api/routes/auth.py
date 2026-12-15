@@ -127,8 +127,10 @@ def login(
 def request_password_recovery(
     payload: PasswordRecoveryRequest,
     request: Request,
+    connection: Connection = Depends(get_database),
 ) -> dict:
     auth_service.request_password_recovery(
+        connection,
         payload.email,
         request.headers["origin"],
     )

@@ -125,6 +125,40 @@ class AssistantGeminiTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(client.request_params["key"], "test-key")
 
+    async def test_gemini_receives_place_specific_air_quality_context(self):
+        client = FakeGeminiClient
+        client.response = FakeResponse(payload={
+            "candidates": [{
+                "content": {"parts": [{"text": "Respuesta contextual de Gemini"}]}
+            }]
+        })
+
+        with (
+            patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}, clear=True),
+            patch.object(assistant.httpx, "AsyncClient", client),
+        ):
+            result = await assistant.chat(
+                assistant.ChatRequest(
+                    messages=[assistant.ChatMessage(
+                        role="user", content="¿Cómo está el aire en Soacha?"
+                    )],
+                    airQualityContext={
+                        "placeName": "Soacha, Cundinamarca",
+                        "time": "2026-12-14T20:00",
+                        "usAqi": 73,
+                        "pm25": 21.4,
+                    },
+                )
+            )
+
+        self.assertEqual(result["answer"], "Respuesta contextual de Gemini")
+        system_instruction = client.request_json["systemInstruction"]["parts"][0]["text"]
+        self.assertIn("Soacha, Cundinamarca", system_instruction)
+        self.assertIn("US AQI 73", system_instruction)
+        self.assertIn("PM2.5 21.4 µg/m³", system_instruction)
+        self.assertIn("no le pidas a la persona buscar en el mapa", system_instruction)
+        self.assertIn("La aplicación ya abrió este lugar en el mapa", system_instruction)
+
     async def test_gemini_ignores_initial_assistant_greeting(self):
         client = FakeGeminiClient
         client.response = FakeResponse(payload={

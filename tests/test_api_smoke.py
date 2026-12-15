@@ -512,6 +512,125 @@ class ApiSmokeTests(unittest.TestCase):
 
     @patch("backend.airea_api.services.auth_service.SUPABASE_AUTH_KEY", "test-anon-key")
     @patch("backend.airea_api.services.auth_service.SUPABASE_AUTH_URL", "https://auth.example.test")
+    @patch("backend.airea_api.services.auth_service.httpx.post")
+    def test_legacy_login_links_account_to_supabase_auth(self, supabase_post):
+        email = f"legacy-{uuid.uuid4().hex}@example.com"
+        password = "Legacy-secure-password"
+        salt, password_hash = hash_scrypt_password(password)
+        with app.state.database_engine.begin() as connection:
+            auth_service.users.create_user(
+                connection,
+                user_id=f"legacy-{uuid.uuid4().hex}",
+                name="Legacy Admin",
+                email=email,
+                password_salt=salt,
+                password_hash=password_hash,
+                password_scheme="scrypt",
+                locality="Kennedy",
+                favorite_station_id="RMCAB-BOG-16",
+                health_profile="respiratory",
+                notifications_enabled=True,
+                role="admin",
+            )
+
+        auth_user_id = uuid.uuid4().hex
+        url = "https://auth.example.test/auth/v1/signup"
+        supabase_post.return_value = httpx.Response(
+            200,
+            json={
+                "access_token": "linked-account-token",
+                "user": {
+                    "id": auth_user_id,
+                    "email": email,
+                    "user_metadata": {},
+                },
+            },
+            request=httpx.Request("POST", url),
+        )
+
+        with app.state.database_engine.connect() as connection:
+            with connection.begin():
+                user, token = auth_service.login(connection, email, password)
+
+        self.assertTrue(token)
+        self.assertEqual(user["role"], "admin")
+        self.assertEqual(supabase_post.call_args.args[0], url)
+        with app.state.database_engine.connect() as connection:
+            migrated = connection.execute(
+                text("""
+                    SELECT users.password_hash, users.password_scheme, roles.name AS role
+                    FROM users JOIN roles ON roles.id = users.role_id
+                    WHERE users.email = :email
+                """),
+                {"email": email},
+            ).mappings().one()
+        self.assertEqual(migrated["password_scheme"], "supabase")
+        self.assertEqual(migrated["password_hash"], "")
+        self.assertEqual(migrated["role"], "admin")
+        app.state.database_engine.dispose()
+
+    @patch("backend.airea_api.services.auth_service.SUPABASE_AUTH_KEY", "test-anon-key")
+    @patch("backend.airea_api.services.auth_service.SUPABASE_AUTH_URL", "https://auth.example.test")
+    @patch("backend.airea_api.services.auth_service.httpx.post")
+    def test_legacy_recovery_creates_supabase_auth_identity(self, supabase_post):
+        email = f"legacy-recovery-{uuid.uuid4().hex}@example.com"
+        salt, password_hash = hash_scrypt_password("Legacy-secure-password")
+        with app.state.database_engine.begin() as connection:
+            auth_service.users.create_user(
+                connection,
+                user_id=f"legacy-{uuid.uuid4().hex}",
+                name="Legacy Citizen",
+                email=email,
+                password_salt=salt,
+                password_hash=password_hash,
+                password_scheme="scrypt",
+                locality="Suba",
+                favorite_station_id="RMCAB-BOG-08",
+                health_profile="general",
+                notifications_enabled=False,
+                role="citizen",
+            )
+
+        signup_url = "https://auth.example.test/auth/v1/signup"
+        recovery_url = "https://auth.example.test/auth/v1/recover?redirect_to=https%3A%2F%2Ftestserver%2F"
+        supabase_post.side_effect = [
+            httpx.Response(
+                200,
+                json={
+                    "user": {
+                        "id": uuid.uuid4().hex,
+                        "email": email,
+                        "identities": [{"identity_id": "test"}],
+                        "user_metadata": {},
+                    }
+                },
+                request=httpx.Request("POST", signup_url),
+            ),
+            httpx.Response(
+                200,
+                json={"message": "Recovery email sent."},
+                request=httpx.Request("POST", recovery_url),
+            ),
+        ]
+
+        with app.state.database_engine.connect() as connection:
+            with connection.begin():
+                auth_service.request_password_recovery(
+                    connection, email, "https://testserver"
+                )
+
+        self.assertEqual(supabase_post.call_args_list[0].args[0], signup_url)
+        self.assertEqual(supabase_post.call_args_list[1].args[0], recovery_url)
+        with app.state.database_engine.connect() as connection:
+            migrated_scheme = connection.execute(
+                text("SELECT password_scheme FROM users WHERE email = :email"),
+                {"email": email},
+            ).scalar_one()
+        self.assertEqual(migrated_scheme, "supabase")
+        app.state.database_engine.dispose()
+
+    @patch("backend.airea_api.services.auth_service.SUPABASE_AUTH_KEY", "test-anon-key")
+    @patch("backend.airea_api.services.auth_service.SUPABASE_AUTH_URL", "https://auth.example.test")
     @patch("backend.airea_api.services.auth_service.httpx.put")
     def test_password_reset_uses_supabase_recovery_token(self, supabase_put):
         supabase_put.return_value = httpx.Response(

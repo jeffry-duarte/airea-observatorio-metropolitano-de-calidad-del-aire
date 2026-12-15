@@ -21,6 +21,7 @@ const ALERT_SUBSCRIPTION_KEY = 'airea_alert_subscription';
 interface AlertsDataModalProps {
   isOpen: boolean;
   onClose: () => void;
+  userId: string | null;
   stations: readonly Station[];
   liveReadings: LiveAirReadings;
   thresholds: AirQualityThresholds;
@@ -30,15 +31,18 @@ interface AlertsDataModalProps {
 export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
   isOpen,
   onClose,
+  userId,
   stations,
   liveReadings,
   thresholds,
   notices
 }) => {
   const { t } = useLanguage();
+  const subscriptionStorageKey = `${ALERT_SUBSCRIPTION_KEY}:${userId ?? 'guest'}`;
   const [selectedStation, setSelectedStation] = useState(stations[0]?.id ?? '');
   const [threshold, setThreshold] = useState(String(thresholds.sensitive));
   const [subscription, setSubscription] = useState<AlertSubscription | null>(null);
+  const [loadedStorageKey, setLoadedStorageKey] = useState<string | null>(null);
   const [testAlertSent, setTestAlertSent] = useState(false);
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>(
     () => 'Notification' in window ? Notification.permission : 'unsupported'
@@ -48,25 +52,43 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
   const lastNotifiedAlertRef = useRef<string | null>(null);
 
   useEffect(() => {
+    setSubscription(null);
+    setLoadedStorageKey(null);
+    setSelectedStation(stations[0]?.id ?? '');
+    setThreshold(String(thresholds.sensitive));
+    lastNotifiedAlertRef.current = null;
     try {
-      const saved = localStorage.getItem(ALERT_SUBSCRIPTION_KEY);
-      if (!saved) return;
+      const saved = localStorage.getItem(subscriptionStorageKey)
+        ?? localStorage.getItem(ALERT_SUBSCRIPTION_KEY);
+      if (!saved) {
+        setLoadedStorageKey(subscriptionStorageKey);
+        return;
+      }
       const parsed = JSON.parse(saved) as { stationId?: unknown; threshold?: unknown };
       if (
         typeof parsed.stationId !== 'string'
+        || !stations.some((station) => station.id === parsed.stationId)
         || typeof parsed.threshold !== 'number'
         || !Number.isFinite(parsed.threshold)
+        || parsed.threshold < 0
+        || parsed.threshold > 500
       ) {
         throw new Error('La configuración de alertas guardada no es válida.');
       }
       setSubscription({ stationId: parsed.stationId, threshold: parsed.threshold });
       setSelectedStation(parsed.stationId);
       setThreshold(String(parsed.threshold));
+      if (!localStorage.getItem(subscriptionStorageKey)) {
+        localStorage.setItem(subscriptionStorageKey, saved);
+        localStorage.removeItem(ALERT_SUBSCRIPTION_KEY);
+      }
+      setLoadedStorageKey(subscriptionStorageKey);
     } catch (error) {
       console.error('No se pudo cargar la configuración de alertas.', error);
       setAlertError('No se pudo cargar tu configuración de alertas guardada.');
+      setLoadedStorageKey(subscriptionStorageKey);
     }
-  }, []);
+  }, [subscriptionStorageKey, stations, thresholds.sensitive]);
 
   useEffect(() => {
     if (!stations.some((station) => station.id === selectedStation)) {
@@ -74,9 +96,13 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
     }
   }, [selectedStation, stations]);
 
-  useEffect(() => setThreshold(String(thresholds.sensitive)), [thresholds.sensitive]);
+  useEffect(() => {
+    if (loadedStorageKey !== subscriptionStorageKey || subscription) return;
+    setThreshold(String(thresholds.sensitive));
+  }, [loadedStorageKey, subscription, subscriptionStorageKey, thresholds.sensitive]);
 
   useEffect(() => {
+    if (loadedStorageKey !== subscriptionStorageKey) return;
     if (!subscription || !('Notification' in window) || Notification.permission !== 'granted') return;
     const reading = liveReadings[subscription.stationId]?.us_aqi;
     if (reading === null || reading === undefined) return;
@@ -91,7 +117,7 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
     const station = stations.find((item) => item.id === subscription.stationId);
     try {
       new Notification(t('AIREA • Alerta de calidad del aire'), {
-        body: `${station?.name ?? subscription.stationId}: ${t('US AQI estimado')} ${Math.round(reading)}, ${t('por encima del umbral')} ${subscription.threshold}.`
+        body: `${station?.zone ? `${station.zone} • ` : ''}${station?.name ?? subscription.stationId}: ${t('US AQI estimado')} ${Math.round(reading)}, ${t('por encima del umbral')} ${subscription.threshold}.`
       });
       lastNotifiedAlertRef.current = alertKey;
       setAlertMessage(t('Se envió una notificación porque la estimación superó el umbral.'));
@@ -99,7 +125,7 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
       console.error('No se pudo enviar la alerta de calidad del aire.', error);
       setAlertError('No se pudo enviar la notificación. Revisa los permisos del navegador.');
     }
-  }, [liveReadings, stations, subscription]);
+  }, [liveReadings, loadedStorageKey, stations, subscription, subscriptionStorageKey, t]);
 
   if (!isOpen) return null;
 
@@ -140,8 +166,9 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
 
     const nextSubscription = { stationId: selectedStation, threshold: Number(threshold) };
     try {
-      localStorage.setItem(ALERT_SUBSCRIPTION_KEY, JSON.stringify(nextSubscription));
+      localStorage.setItem(subscriptionStorageKey, JSON.stringify(nextSubscription));
       setSubscription(nextSubscription);
+      setLoadedStorageKey(subscriptionStorageKey);
       setAlertMessage('Alertas activas. Recibirás avisos mientras AIREA esté abierta si la estimación supera el umbral.');
     } catch (error) {
       console.error('No se pudo guardar la configuración de alertas.', error);
@@ -153,7 +180,7 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
     setAlertError('');
     setAlertMessage('');
     try {
-      localStorage.removeItem(ALERT_SUBSCRIPTION_KEY);
+      localStorage.removeItem(subscriptionStorageKey);
       setSubscription(null);
       lastNotifiedAlertRef.current = null;
       setAlertMessage('Alertas desactivadas.');
@@ -262,7 +289,7 @@ export const AlertsDataModal: React.FC<AlertsDataModalProps> = ({
                   >
                     {stations.map(st => (
                       <option key={st.id} value={st.id}>
-                        {st.name} ({st.id})
+                        {st.zone} • {st.name} ({st.id})
                       </option>
                     ))}
                   </select>

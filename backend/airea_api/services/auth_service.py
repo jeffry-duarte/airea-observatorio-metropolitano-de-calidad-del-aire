@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import re
+import secrets
 import time
 from collections.abc import Mapping
 from typing import Any
@@ -25,6 +26,7 @@ from backend.airea_api.core.security import (
     decode_access_token,
     hash_token,
     new_admin_invite_token,
+    verify_password,
 )
 from backend.airea_api.repositories import invitations, sessions, users
 from backend.airea_api.schemas.auth import (
@@ -159,17 +161,37 @@ def _supabase_auth_request(
     return dict(body)
 
 
-def request_password_recovery(email: str, redirect_origin: str) -> None:
+def request_password_recovery(
+    connection: Connection, email: str, redirect_origin: str
+) -> None:
     normalized_email = email.strip().lower()
     if not re.fullmatch(EMAIL_PATTERN, normalized_email) or len(normalized_email) > 254:
         raise ServiceError(400, "Ingresa un correo electrónico válido.")
     redirect_to = f"{redirect_origin.rstrip('/')}/"
     endpoint = f"recover?{urlencode({'redirect_to': redirect_to})}"
+    legacy_row = users.find_by_email(connection, normalized_email)
+    legacy_signup = None
+    if legacy_row and legacy_row["password_scheme"] != "supabase":
+        legacy_signup = _signup_legacy_user(
+            legacy_row, secrets.token_urlsafe(32)
+        )
+
     _supabase_auth_request(
         endpoint,
         {"email": normalized_email},
         allow_unknown_email=True,
     )
+    if legacy_row and legacy_signup:
+        _, user_id, auth_email, metadata = legacy_signup
+        with _transaction(connection):
+            _ensure_auth_profile(
+                connection,
+                user_id=user_id,
+                email=auth_email,
+                metadata=metadata,
+                fields=_legacy_profile_fields(legacy_row),
+                role=legacy_row["role"],
+            )
 
 
 def reset_password(access_token: str, password: str) -> None:
@@ -219,6 +241,9 @@ def _auth_identity(
     auth_user = response.get("user", response)
     if not isinstance(auth_user, Mapping):
         raise ServiceError(503, "Supabase Auth no devolvió una identidad válida.")
+    identities = auth_user.get("identities")
+    if not response.get("access_token") and isinstance(identities, list) and not identities:
+        raise ServiceError(409, "Ya existe una cuenta con ese correo.")
     user_id = auth_user.get("id")
     email = auth_user.get("email")
     if not isinstance(user_id, str) or not user_id:
@@ -231,6 +256,37 @@ def _auth_identity(
         raise ServiceError(503, "La identidad de Supabase Auth no coincide con el correo.")
     metadata = auth_user.get("user_metadata")
     return user_id, email.strip().lower(), metadata if isinstance(metadata, Mapping) else {}
+
+
+def _signup_legacy_user(
+    row: Mapping[str, Any], password: str
+) -> tuple[Mapping[str, Any], str, str, Mapping[str, Any]] | None:
+    email = row["email"].strip().lower()
+    try:
+        response = _supabase_auth_request(
+            "signup",
+            {
+                "email": email,
+                "password": password,
+                "data": _legacy_profile_fields(row),
+            },
+        )
+    except ServiceError as error:
+        if error.status_code == 409:
+            return None
+        raise
+    user_id, auth_email, metadata = _auth_identity(response, email)
+    return response, user_id, auth_email, metadata
+
+
+def _legacy_profile_fields(row: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+        "name": row["name"],
+        "locality": row["locality"],
+        "favorite_station_id": row["favorite_station_id"],
+        "health_profile": row["health_profile"],
+        "notifications_enabled": row["notifications_enabled"],
+    }
 
 
 def _ensure_auth_profile(
@@ -456,6 +512,37 @@ def login(
     normalized_email = email.strip().lower()
     if not re.fullmatch(EMAIL_PATTERN, normalized_email) or len(password) > 256:
         raise ServiceError(400, "Correo o contraseña incorrectos.")
+    legacy_row = users.find_by_email(connection, normalized_email)
+    if (
+        legacy_row
+        and legacy_row["password_scheme"] != "supabase"
+        and verify_password(
+            password,
+            legacy_row["password_scheme"],
+            legacy_row["password_salt"],
+            legacy_row["password_hash"],
+        )
+    ):
+        legacy_signup = _signup_legacy_user(legacy_row, password)
+        if legacy_signup:
+            response, user_id, auth_email, metadata = legacy_signup
+            if not response.get("access_token"):
+                raise ServiceError(
+                    403,
+                    "Cuenta vinculada. Confirma tu correo desde Supabase y solicita restablecer la contraseña.",
+                )
+            with _transaction(connection):
+                row = _ensure_auth_profile(
+                    connection,
+                    user_id=user_id,
+                    email=auth_email,
+                    metadata=metadata,
+                    fields=_legacy_profile_fields(legacy_row),
+                    role=legacy_row["role"],
+                )
+                token = _create_local_session(connection, row)
+            return serialize_user(row), token
+
     response = _supabase_auth_request(
         "token?grant_type=password",
         {"email": normalized_email, "password": password},

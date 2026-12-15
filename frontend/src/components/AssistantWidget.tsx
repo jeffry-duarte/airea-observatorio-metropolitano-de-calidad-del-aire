@@ -9,8 +9,9 @@ import { apiFetch } from '../api';
 import { ChevronDown, LoaderCircle, MapPin, Send, X } from 'lucide-react';
 import { stopWatchingBrowserLocation, watchBrowserLocation } from '../data/userLocation';
 import type { UserLocation } from '../data/userLocation';
+import { fetchCurrentAirReadings, getUsAqiCategory } from '../data/liveAirQuality';
 import type { MapPlace } from '../data/mapPlace';
-import { getMapPlaceQuery, isMapPlaceRequest, searchPlaces } from '../data/placeSearch';
+import { getAirQualityPlaceQuery, getMapPlaceQuery, isMapPlaceRequest, searchPlaces } from '../data/placeSearch';
 import { useLanguage } from '../i18n';
 
 interface ChatEntry {
@@ -19,6 +20,44 @@ interface ChatEntry {
   mapQuery?: string;
   mapPlaces?: MapPlace[];
   mapSearchError?: string;
+}
+
+interface AirQualityContext {
+  placeName: string;
+  time: string;
+  usAqi: number | null;
+  pm25: number | null;
+}
+
+interface PlaceSearchResult {
+  mapPlaces: MapPlace[];
+  mapSearchError?: string;
+}
+
+function airQualityCategory(value: number, language: 'es' | 'en'): string {
+  if (language === 'es') return getUsAqiCategory(value);
+  if (value <= 50) return 'Good';
+  if (value <= 100) return 'Moderate';
+  if (value <= 150) return 'Unhealthy for sensitive groups';
+  if (value <= 200) return 'Unhealthy';
+  if (value <= 300) return 'Very unhealthy';
+  return 'Hazardous';
+}
+
+function formatAirQualityEstimate(
+  context: AirQualityContext,
+  language: 'es' | 'en'
+): string {
+  const aqi = context.usAqi === null
+    ? language === 'en' ? 'unavailable' : 'no disponible'
+    : `${Math.round(context.usAqi)} (${airQualityCategory(context.usAqi, language)})`;
+  const pm25 = context.pm25 === null
+    ? language === 'en' ? 'unavailable' : 'no disponible'
+    : `${context.pm25.toFixed(1)} µg/m³`;
+  const time = context.time.replace('T', ' ');
+  return language === 'en'
+    ? `Current estimate for ${context.placeName}: US AQI ${aqi}; PM2.5 ${pm25}. Model time: ${time} (Bogotá time). This is an Open-Meteo/CAMS estimate, not a direct station measurement.`
+    : `Estimación actual para ${context.placeName}: US AQI ${aqi}; PM2.5 ${pm25}. Hora del modelo: ${time} (hora de Bogotá). Es una estimación de Open-Meteo/CAMS, no una medición directa de una estación.`;
 }
 
 interface AssistantWidgetProps {
@@ -169,48 +208,9 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({
     setIsSending(true);
 
     try {
-      const placeQuery = getMapPlaceQuery(content);
+      const airQualityPlaceQuery = getAirQualityPlaceQuery(content);
+      const placeQuery = airQualityPlaceQuery ?? getMapPlaceQuery(content);
       const needsPlaceClarification = isMapPlaceRequest(content) && !placeQuery;
-      const normalizedQuestion = content.toLowerCase();
-      const aqiMatch = normalizedQuestion.match(/(?:aqi|ica)\s*(?:es|de|=|:)?\s*(\d{1,3})/);
-      let localAnswer: string | null = null;
-      if (aqiMatch) {
-        const aqi = Number(aqiMatch[1]);
-        if (aqi <= 50) {
-          localAnswer = language === 'en'
-            ? `AQI ${aqi}: Good. Most people can continue their usual outdoor activities. This is an estimate, not an official measurement.`
-            : `AQI ${aqi}: Bueno. La mayoría de las personas puede hacer actividades normales.`;
-        } else if (aqi <= 100) {
-          localAnswer = language === 'en'
-            ? `AQI ${aqi}: Moderate. Most people can continue as usual; if the air bothers you, slow down or move indoors. This is an estimate, not an official measurement.`
-            : `AQI ${aqi}: Aceptable. La mayoría puede continuar normalmente; si el aire te molesta, baja el ritmo o busca un lugar cerrado.`;
-        } else if (aqi <= 150) {
-          localAnswer = language === 'en'
-            ? `AQI ${aqi}: Unhealthy for sensitive groups. Sensitive people should reduce strenuous outdoor activity. This is an estimate, not an official measurement.`
-            : `AQI ${aqi}: Precaución. Las personas sensibles deben reducir actividad intensa al aire libre.`;
-        } else if (aqi <= 200) {
-          localAnswer = language === 'en'
-            ? `AQI ${aqi}: Unhealthy. Spend less time outdoors and avoid strenuous exercise, especially if you have respiratory symptoms. This is an estimate, not an official measurement.`
-            : `AQI ${aqi}: Desfavorable. Reduce el tiempo al aire libre y evita ejercicio intenso, especialmente si tienes molestias respiratorias.`;
-        } else {
-          localAnswer = language === 'en'
-            ? `AQI ${aqi}: Very unhealthy. Stay indoors and follow guidance from local authorities. This is an estimate, not an official measurement.`
-            : `AQI ${aqi}: Muy desfavorable. Permanece en un lugar cerrado y sigue las indicaciones de las autoridades.`;
-        }
-      } else if (/(cómo usar el mapa|usar el mapa|explica el mapa)/.test(normalizedQuestion)) {
-        localAnswer = language === 'en'
-          ? 'To use the map: 1) choose Bogotá or Cundinamarca; 2) select an area or point; 3) review the reading and guidance. You can also search for a place using the search field.'
-          : 'Para usar el mapa: 1) elige Bogotá o Cundinamarca; 2) toca una zona o un punto; 3) consulta la lectura y el consejo mostrado. También puedes buscar un sitio con el campo de búsqueda.';
-      } else if (/(qué significa (aqi|ica)|que significa (aqi|ica))/.test(normalizedQuestion)) {
-        localAnswer = language === 'en'
-          ? 'The AQI summarizes air quality on a scale: 0–50 Good, 51–100 Moderate, 101–150 Unhealthy for sensitive groups, 151–200 Unhealthy, and above 200 Very unhealthy. Ask about a specific value, such as “AQI 52,” for an explanation.'
-          : 'El AQI resume la calidad del aire en una escala: 0-50 Bueno, 51-100 Aceptable, 101-150 Precaución, 151-200 Desfavorable y más de 200 Muy desfavorable. Escribe «AQI 52» para recibir una explicación concreta.';
-      }
-      if (localAnswer) {
-        setMessages((current) => [...current, { role: 'assistant', content: localAnswer }]);
-        setIsSending(false);
-        return;
-      }
       const placeSearchPromise = placeQuery
         ? searchPlaces(placeQuery, { signal: AbortSignal.timeout(10000), language })
           .then((mapPlaces) => ({
@@ -228,8 +228,52 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({
               : t('No se pudo buscar el lugar en este momento.')
           }))
         : Promise.resolve(null);
-      if (placeQuery && isConfigured !== true) {
-        const placeSearch = await placeSearchPromise;
+      let placeSearch: PlaceSearchResult | null = null;
+      let airQualityContext: AirQualityContext | null = null;
+
+      if (airQualityPlaceQuery) {
+        placeSearch = await placeSearchPromise;
+        const place = placeSearch?.mapPlaces[0];
+        if (!place) {
+          const searchDetail = placeSearch?.mapSearchError;
+          setMessages((current) => [...current, {
+            role: 'assistant',
+            content: language === 'en'
+              ? `I couldn't find air-quality data for "${airQualityPlaceQuery}" in AIREA's coverage area (Bogotá and Cundinamarca).${searchDetail ? ` ${searchDetail}` : ''}`
+              : `No encontré datos de calidad del aire para "${airQualityPlaceQuery}" dentro de la cobertura de AIREA (Bogotá y Cundinamarca).${searchDetail ? ` ${searchDetail}` : ''}`
+          }]);
+          return;
+        }
+
+        onLocatePlace(place);
+        try {
+          const readings = await fetchCurrentAirReadings([{
+            id: 'assistant-place',
+            lat: place.latitude,
+            lon: place.longitude
+          }]);
+          const reading = readings['assistant-place'];
+          if (!reading) throw new Error(t('No hay una lectura disponible para este lugar.'));
+          airQualityContext = {
+            placeName: place.displayName,
+            time: reading.time,
+            usAqi: reading.us_aqi,
+            pm25: reading.pm2_5
+          };
+        } catch (readingError) {
+          const detail = readingError instanceof Error ? readingError.message : '';
+          setMessages((current) => [...current, {
+            role: 'assistant',
+            content: language === 'en'
+              ? `I found ${place.displayName} and opened it on the map, but couldn't load its current air estimate.${detail ? ` ${detail}` : ''}`
+              : `Encontré ${place.displayName} y abrí el mapa en ese punto, pero no pude cargar su estimación actual.${detail ? ` ${detail}` : ''}`
+          }]);
+          return;
+        }
+      }
+
+      if (placeQuery && isConfigured !== true && !airQualityPlaceQuery) {
+        placeSearch = await placeSearchPromise;
         setMessages((current) => [...current, {
           role: 'assistant',
           content: placeSearch?.mapPlaces.length
@@ -254,7 +298,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({
             language,
             location: canUseUserLocation && isLiveTracking && gpsLocation
               ? { latitude: gpsLocation.latitude, longitude: gpsLocation.longitude }
-              : null
+              : null,
+            airQualityContext
           }),
           signal: AbortSignal.timeout(20000)
         });
@@ -264,7 +309,18 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({
         }
         answer = result.answer;
       } catch (requestError) {
-        const placeSearch = await placeSearchPromise;
+        if (airQualityContext) {
+          const context = airQualityContext;
+          const detail = requestError instanceof Error ? requestError.message : '';
+          setMessages((current) => [...current, {
+            role: 'assistant',
+            content: language === 'en'
+              ? `Gemini couldn't respond, so here is the available estimate:\n\n${formatAirQualityEstimate(context, language)}`
+              : `Gemini no pudo responder; estos son los datos disponibles:\n\n${formatAirQualityEstimate(context, language)}${detail ? `\n\n${detail}` : ''}`
+          }]);
+          return;
+        }
+        placeSearch = placeSearch ?? await placeSearchPromise;
         if (!placeQuery || !placeSearch?.mapPlaces.length) throw requestError;
         const assistantError = requestError instanceof Error
           ? requestError.message
@@ -278,12 +334,12 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({
         setError(assistantError);
         return;
       }
-      const placeSearch = await placeSearchPromise;
+      placeSearch = placeSearch ?? await placeSearchPromise;
       setMessages((current) => [...current, {
         role: 'assistant',
         content: answer,
-        ...(placeSearch?.mapPlaces.length ? { mapQuery: placeQuery ?? undefined } : {}),
-        ...(placeSearch ?? {}),
+        ...(!airQualityPlaceQuery && placeSearch?.mapPlaces.length ? { mapQuery: placeQuery ?? undefined } : {}),
+        ...(!airQualityPlaceQuery ? placeSearch ?? {} : {}),
         ...(needsPlaceClarification
           ? { mapSearchError: t('Para buscarlo en el mapa, dime el nombre concreto del sitio, municipio o dirección.') }
           : {})

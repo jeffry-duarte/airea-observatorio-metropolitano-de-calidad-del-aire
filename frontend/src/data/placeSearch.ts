@@ -11,6 +11,8 @@ let lastPlaceSearchAt = 0;
 const MAP_INTENT = /\b(?:ub[ií]ca(?:r|me)?|b[uú]sca(?:r|me)?|encuentra|encontrar|localiza(?:r|me)?|ll[eé]vame|d[oó]nde\s+(?:queda|est[aá]|se encuentra)|mu[eé]strame\s+en\s+el\s+mapa|ver\s+en\s+el\s+mapa|c[oó]mo\s+(?:llego|llegar)\s+a|find|locate|show\s+me|search\s+for|look\s+up|where\s+is|how\s+do\s+i\s+get\s+to)(?=$|[\s,?.!])/i;
 const SHOW_ON_MAP_INTENT = /\b(?:mu[eé]strame|muestra|mostrarme|ver|ub[ií]ca|b[uú]sca|show\s+me|find|locate|search\s+for|look\s+up)\s+(.+?)\s+(?:en\s+(?:el\s+)?mapa|on\s+the\s+map)\b/i;
 const PLACE_FILLER = /^(?:(?:oye|por favor|me puedes ayudar a|puedes ayudarme a|ay[uú]dame a|necesito que me|quiero que me|quiero|quisiera|podr[ií]as|please|can you help me find|can you|find|locate|show me|search for|look up|take me to)\s+)+/i;
+const AIR_QUALITY_INTENT = /\b(?:c[oó]mo\s+(?:est[aá]|se\s+siente)\s+(?:el\s+)?aire|calidad\s+del\s+aire|\b(?:aqi|ica)\b)/i;
+const PLACE_CONNECTOR = /\b(?:en|de|para|cerca de)\s+(.+?)(?=[?¿!.,;:]|$)/i;
 
 export function normalizeMapPlaceQuery(query: string): string {
   return query
@@ -54,6 +56,21 @@ export function getMapPlaceQuery(message: string): string | null {
 
 export function isMapPlaceRequest(message: string): boolean {
   return MAP_INTENT.test(message) || SHOW_ON_MAP_INTENT.test(message);
+}
+
+export function getAirQualityPlaceQuery(message: string): string | null {
+  if (!AIR_QUALITY_INTENT.test(message)) return null;
+  const placeMatch = PLACE_CONNECTOR.exec(message);
+  if (!placeMatch) return null;
+
+  const query = placeMatch[1]
+    .replace(/^(?:(?:la|el)\s+)?(?:ciudad|municipio|localidad|zona|sector)\s+(?:de\s+)?/i, '')
+    .replace(/\s+(?:ahora|hoy|actualmente|en este momento|esta tarde|esta noche)$/i, '')
+    .trim();
+  if (query.length < 2 || /^(?:all[ií]|aqu[ií]|mi ubicación|mi zona)$/i.test(query)) {
+    return null;
+  }
+  return normalizeMapPlaceQuery(query);
 }
 
 export async function searchPlaces(

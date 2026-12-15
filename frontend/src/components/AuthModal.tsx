@@ -158,7 +158,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         const result = await response.json() as { error?: string };
         if (!response.ok) throw new Error(result.error || 'No se pudo enviar la solicitud.');
         setAuthView('auth');
-        setNotice('Si el correo está registrado, recibirás instrucciones para restablecer la contraseña.');
+        setNotice(
+          'Si el correo está registrado, recibirás instrucciones para restablecer la contraseña. Si primero recibes un correo de confirmación de cuenta, confírmalo y vuelve a solicitar el restablecimiento.'
+        );
         return;
       }
 
