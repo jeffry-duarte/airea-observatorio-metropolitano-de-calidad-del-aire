@@ -18,6 +18,7 @@ from backend.airea_api.core.config import SESSION_COOKIE
 from backend.airea_api.core.rate_limit import rate_limit
 from backend.airea_api.schemas.auth import (
     BootstrapAdminRequest,
+    ConfirmationResendRequest,
     LoginRequest,
     PasswordRecoveryRequest,
     PasswordResetRequest,
@@ -49,6 +50,14 @@ password_recovery_rate_limit = Depends(
         detail="Espera antes de solicitar otro correo para restablecer la contraseña.",
     )
 )
+confirmation_resend_rate_limit = Depends(
+    rate_limit(
+        3,
+        60 * 60,
+        scope="confirmation-resend",
+        detail="Espera antes de solicitar otro correo de confirmación.",
+    )
+)
 password_reset_rate_limit = Depends(
     rate_limit(
         5,
@@ -77,10 +86,13 @@ def get_current_session(
 )
 def register(
     payload: RegisterRequest,
+    request: Request,
     response: Response,
     connection: Connection = Depends(get_database),
 ) -> dict:
-    user, token, message = auth_service.register(connection, payload)
+    user, token, message = auth_service.register(
+        connection, payload, request.headers["origin"]
+    )
     if token:
         set_session_cookie(response, token)
     return {"user": user, "sessionCreated": bool(token), "message": message}
@@ -133,6 +145,23 @@ def request_password_recovery(
         connection,
         payload.email,
         request.headers["origin"],
+    )
+    return {"ok": True}
+
+
+@router.post(
+    "/resend-confirmation",
+    dependencies=[
+        confirmation_resend_rate_limit,
+        Depends(verify_same_origin),
+    ],
+)
+def resend_confirmation(
+    payload: ConfirmationResendRequest,
+    request: Request,
+) -> dict:
+    auth_service.resend_signup_confirmation(
+        payload.email, request.headers["origin"]
     )
     return {"ok": True}
 

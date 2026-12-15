@@ -14,7 +14,6 @@ export interface GeographicZone {
   trafficWeight?: number;
   hourlyCurve: Record<number, number>; // Hour 0 to 23 -> ICA
   description: string;
-  healthAdvice: string;
 }
 
 // Delimited polygons currently cover selected areas of Bogotá and Cundinamarca.
@@ -38,8 +37,7 @@ export const DELIMITED_ZONES: GeographicZone[] = [
       0: 65, 3: 58, 6: 88, 7: 122, 8: 115, 9: 102,
       11: 112, 13: 84, 15: 76, 17: 82, 19: 94, 21: 85, 23: 72
     },
-    description: 'Eje industrial y de transporte pesado. Acumulación de material particulado por inversión térmica matutina.',
-    healthAdvice: 'Uso recomendado de mascarilla N95 para ciclistas y peatones en horas de la mañana.'
+    description: 'Eje industrial y de transporte pesado. Acumulación de material particulado por inversión térmica matutina.'
   },
   {
     id: 'soacha',
@@ -60,8 +58,7 @@ export const DELIMITED_ZONES: GeographicZone[] = [
       0: 60, 3: 55, 6: 82, 7: 114, 8: 108, 9: 98,
       11: 105, 13: 80, 15: 72, 17: 78, 19: 90, 21: 80, 23: 68
     },
-    description: 'Entrada sur de Cundinamarca con alta carga vehicular de la Autopista Sur y canteras.',
-    healthAdvice: 'Adultos mayores deben evitar caminatas extensas en vías principales hasta las 10:30 AM.'
+    description: 'Entrada sur de Cundinamarca con alta carga vehicular de la Autopista Sur y canteras.'
   },
   {
     id: 'centro-industrial',
@@ -81,8 +78,7 @@ export const DELIMITED_ZONES: GeographicZone[] = [
       0: 52, 3: 48, 6: 72, 7: 95, 8: 92, 9: 86,
       11: 89, 13: 68, 15: 62, 17: 74, 19: 82, 21: 72, 23: 58
     },
-    description: 'Zona de logística y manufactura central con tráfico comercial fluido.',
-    healthAdvice: 'Calidad moderada. Ventilación recomendada a partir de las 13:00 COT.'
+    description: 'Zona de logística y manufactura central con tráfico comercial fluido.'
   },
   {
     id: 'occidente-aeropuerto',
@@ -102,8 +98,7 @@ export const DELIMITED_ZONES: GeographicZone[] = [
       0: 48, 3: 45, 6: 65, 7: 88, 8: 85, 9: 80,
       11: 82, 13: 64, 15: 58, 17: 68, 19: 76, 21: 66, 23: 54
     },
-    description: 'Corredor vial de la Calle 13 y complejo de carga de El Dorado.',
-    healthAdvice: 'Aceptable para actividades diarias. Evitar ejercicio cerca de arterias de carga pesada.'
+    description: 'Corredor vial de la Calle 13 y complejo de carga de El Dorado.'
   },
   {
     id: 'suba-norte',
@@ -123,8 +118,7 @@ export const DELIMITED_ZONES: GeographicZone[] = [
       0: 32, 3: 28, 6: 38, 7: 48, 8: 45, 9: 42,
       11: 42, 13: 35, 15: 32, 17: 38, 19: 44, 21: 38, 23: 34
     },
-    description: 'Área residencial con ventilación natural de humedales y gradientes de los cerros.',
-    healthAdvice: 'Aire favorable y limpio. Excelente para deportes y paseos familiares.'
+    description: 'Área residencial con ventilación natural de humedales y gradientes de los cerros.'
   },
   {
     id: 'usaquen-oriental',
@@ -144,8 +138,7 @@ export const DELIMITED_ZONES: GeographicZone[] = [
       0: 34, 3: 30, 6: 42, 7: 52, 8: 48, 9: 45,
       11: 46, 13: 38, 15: 35, 17: 42, 19: 48, 21: 40, 23: 36
     },
-    description: 'Flancos de los Cerros Orientales con vientos catabáticos limpios.',
-    healthAdvice: 'Condiciones óptimas para actividad al aire libre.'
+    description: 'Flancos de los Cerros Orientales con vientos catabáticos limpios.'
   },
   {
     id: 'sabana-chia-cajica',
@@ -165,8 +158,7 @@ export const DELIMITED_ZONES: GeographicZone[] = [
       0: 25, 3: 22, 6: 30, 7: 38, 8: 36, 9: 34,
       11: 34, 13: 28, 15: 26, 17: 30, 19: 35, 21: 30, 23: 26
     },
-    description: 'Planicie del río Bogotá con brisas continuas y baja densidad de emisiones fijas.',
-    healthAdvice: 'Aire puro y seguro en cualquier horario.'
+    description: 'Planicie del río Bogotá con brisas continuas y baja densidad de emisiones fijas.'
   },
   {
     id: 'zipaquira',
@@ -186,8 +178,7 @@ export const DELIMITED_ZONES: GeographicZone[] = [
       0: 22, 3: 20, 6: 25, 7: 32, 8: 30, 9: 29,
       11: 29, 13: 24, 15: 22, 17: 26, 19: 28, 21: 24, 23: 22
     },
-    description: 'Cota norte de la cuenca de Cundinamarca. Mínima concentración de aerosoles antrópicos.',
-    healthAdvice: 'Excelente calidad del aire.'
+    description: 'Cota norte de la cuenca de Cundinamarca. Mínima concentración de aerosoles antrópicos.'
   },
   {
     id: 'sabana-occidente',
@@ -207,8 +198,7 @@ export const DELIMITED_ZONES: GeographicZone[] = [
       0: 45, 3: 42, 6: 62, 7: 80, 8: 76, 9: 72,
       11: 74, 13: 58, 15: 52, 17: 62, 19: 70, 21: 60, 23: 50
     },
-    description: 'Corredor agroindustrial con dispersión moderada.',
-    healthAdvice: 'Condiciones aceptables.'
+    description: 'Corredor agroindustrial con dispersión moderada.'
   }
 ];
 

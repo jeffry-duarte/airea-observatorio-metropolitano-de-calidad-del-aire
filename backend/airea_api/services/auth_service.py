@@ -194,6 +194,19 @@ def request_password_recovery(
             )
 
 
+def resend_signup_confirmation(email: str, redirect_origin: str) -> None:
+    normalized_email = email.strip().lower()
+    if not re.fullmatch(EMAIL_PATTERN, normalized_email) or len(normalized_email) > 254:
+        raise ServiceError(400, "Ingresa un correo electrónico válido.")
+    redirect_to = f"{redirect_origin.rstrip('/')}/"
+    endpoint = f"resend?{urlencode({'redirect_to': redirect_to})}"
+    _supabase_auth_request(
+        endpoint,
+        {"type": "signup", "email": normalized_email},
+        allow_unknown_email=True,
+    )
+
+
 def reset_password(access_token: str, password: str) -> None:
     if not access_token.strip() or len(access_token) > 4096:
         raise ServiceError(400, "El enlace para restablecer la contraseña no es válido.")
@@ -373,7 +386,7 @@ def _create_local_session(connection: Connection, row: Mapping[str, Any]) -> str
 
 
 def register(
-    connection: Connection, payload: RegisterRequest
+    connection: Connection, payload: RegisterRequest, redirect_origin: str
 ) -> tuple[dict[str, str | bool], str | None, str | None]:
     fields = _normalize_registration(payload)
     invite_code = (payload.inviteCode or "").strip()
@@ -396,8 +409,10 @@ def register(
                 )
             if users.find_by_email(connection, fields["email"]):
                 raise ServiceError(409, "Ya existe una cuenta con ese correo.")
+            redirect_to = f"{redirect_origin.rstrip('/')}/"
+            signup_endpoint = f"signup?{urlencode({'redirect_to': redirect_to})}"
             response = _supabase_auth_request(
-                "signup",
+                signup_endpoint,
                 {
                     "email": fields["email"],
                     "password": payload.password,

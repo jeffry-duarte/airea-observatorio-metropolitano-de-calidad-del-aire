@@ -62,7 +62,8 @@ function formatAirQualityEstimate(
 
 interface AssistantWidgetProps {
   canUseUserLocation: boolean;
-  onLocatePlace: (place: MapPlace) => void;
+  onLocatePlace: (place: MapPlace) => number;
+  onUpdateMapModelTime: (requestId: number, modelTime: string) => void;
   theme: 'light' | 'dark';
   avoidMobileNavigation?: boolean;
 }
@@ -70,6 +71,7 @@ interface AssistantWidgetProps {
 export const AssistantWidget: React.FC<AssistantWidgetProps> = ({
   canUseUserLocation,
   onLocatePlace,
+  onUpdateMapModelTime,
   theme,
   avoidMobileNavigation = false
 }) => {
@@ -245,7 +247,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({
           return;
         }
 
-        onLocatePlace(place);
+        const mapRequestId = onLocatePlace(place);
         try {
           const readings = await fetchCurrentAirReadings([{
             id: 'assistant-place',
@@ -254,6 +256,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({
           }]);
           const reading = readings['assistant-place'];
           if (!reading) throw new Error(t('No hay una lectura disponible para este lugar.'));
+          onUpdateMapModelTime(mapRequestId, reading.time);
           airQualityContext = {
             placeName: place.displayName,
             time: reading.time,

@@ -462,39 +462,39 @@ export const HEALTH_GUIDELINES: HealthGuideline[] = [
     group: 'Niños y Entornos Escolares',
     tag: 'POBLACIÓN 0–14 AÑOS',
     iconName: 'Baby',
-    summary: 'Restringir o moderar la intensidad de actividad física en patios descubiertos entre 06:30 y 09:30 COT.',
+    summary: 'Ajustar la actividad al aire libre según el AQI y los avisos oficiales; priorizar espacios interiores cuando la calidad del aire sea desfavorable.',
     rules: [
-      'Priorizar educación física en gimnasios o espacios techados durante la mañana.',
-      'Hidratación isotónica o agua continua ante sequedad de mucosas y ojos.',
-      'Suspender recreos en canchas abiertas si el nodo de tu localidad supera ICA 100.'
+      'Si el AQI local supera 100 o hay una alerta oficial, reducir la actividad intensa al aire libre y seguir el protocolo escolar.',
+      'Si el pronóstico local indica condiciones desfavorables, considerar actividades en espacios interiores.',
+      'Si aparecen síntomas respiratorios, detener la actividad y seguir las indicaciones del cuidador o profesional de salud.'
     ],
-    citizenNote: 'Los pulmones de los niños respiran más rápido. Protégelos en las mañanas frías.'
+    citizenNote: 'Las condiciones cambian durante el día; consulta el AQI local y los avisos oficiales antes de planear actividades al aire libre.'
   },
   {
     id: 'elderly',
     group: 'Adultos Mayores y Pacientes EPOC',
-    tag: 'ALTA VULNERABILIDAD',
+    tag: 'GRUPO SENSIBLE',
     iconName: 'HeartPulse',
-    summary: 'Evitar permanencia prolongada o caminatas sobre corredores viales de transporte pesado y autopistas urbanas.',
+    summary: 'Personas mayores y quienes tienen EPOC pueden ser más sensibles; ajustar la exposición al aire libre según el AQI local y los avisos oficiales.',
     rules: [
-      'Uso de purificador con filtro HEPA en dormitorios si resides sobre vías principales.',
-      'Cierre perimetral de ventanales matutinos entre 05:30 y 09:00 COT.',
-      'Consultar al centro de salud si se presentan episodios de tos persistente o fatiga.'
+      'Si el AQI local supera 100, considerar reducir o reprogramar la actividad intensa al aire libre.',
+      'Ventilar el hogar cuando los avisos locales indiquen mejores condiciones exteriores; no hay un horario fijo para todos los días.',
+      'Seguir el plan acordado con el profesional de salud y buscar atención si los síntomas empeoran o son intensos.'
     ],
-    citizenNote: 'Ventila tu hogar en la tarde después de las 1:00 PM cuando el viento dispersa el aire.'
+    citizenNote: 'Las condiciones cambian; usa los datos locales y los avisos vigentes, no un horario fijo.'
   },
   {
     id: 'cardio',
     group: 'Cardiopatías y Asma',
-    tag: 'RIESGO CRÓNICO',
+    tag: 'CONDICIÓN CRÓNICA',
     iconName: 'ShieldAlert',
-    summary: 'Implementar ventilación cruzada únicamente en horas vespertinas (13:00 - 17:00). Mantener medicación de rescate a mano.',
+    summary: 'Si tienes asma o una cardiopatía, sigue tu plan de atención y atiende los avisos locales; el AQI no sustituye una valoración clínica.',
     rules: [
-      'Tener a mano inhalador de dosis medida (Salbutamol u orden médica habitual).',
-      'Monitoreo con oxímetro de pulso si experimentas sensación de ahogo.',
-      'Uso mandatorio de mascarilla N95 si debes desplazarte en transporte masivo o moto.'
+      'Usar los medicamentos prescritos según el plan del profesional; no cambiar dosis por una estimación del AQI.',
+      'Si el AQI local supera 100 o hay una alerta oficial, reducir la exposición y el esfuerzo intenso al aire libre.',
+      'Buscar atención médica inmediata ante dificultad intensa para respirar u otros síntomas graves.'
     ],
-    citizenNote: 'La mascarilla convencional quirúrgica no frena el PM2.5 ultrafino; usa N95 o KN95 certificada.'
+    citizenNote: 'AIREA ofrece estimaciones ambientales, no diagnósticos; ante síntomas graves, contacta los servicios de salud.'
   }
 ];
 

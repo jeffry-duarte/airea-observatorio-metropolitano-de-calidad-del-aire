@@ -471,6 +471,14 @@ class ApiSmokeTests(unittest.TestCase):
             self.assertFalse(pending_signup.json()["sessionCreated"])
             self.assertIn("Confirma tu correo", pending_signup.json()["message"])
             self.assertNotIn("set-cookie", pending_signup.headers)
+            signup_call = supabase_post.call_args
+            self.assertIn(
+                "redirect_to=https%3A%2F%2Ftestserver%2F",
+                signup_call.args[0],
+            )
+            self.assertEqual(
+                signup_call.kwargs["json"]["email"], "pending@example.com"
+            )
             missing_route = client.get("/api/not-found")
             self.assertEqual(missing_route.status_code, 404)
             self.assertEqual(
@@ -509,6 +517,44 @@ class ApiSmokeTests(unittest.TestCase):
             recovery_call.args[0],
         )
         self.assertEqual(recovery_call.kwargs["json"], {"email": "user@example.com"})
+
+    @patch("backend.airea_api.services.auth_service.SUPABASE_AUTH_KEY", "test-anon-key")
+    @patch("backend.airea_api.services.auth_service.SUPABASE_AUTH_URL", "https://auth.example.test")
+    @patch("backend.airea_api.services.auth_service.httpx.post")
+    def test_confirmation_resend_uses_request_origin_and_hides_account_status(
+        self, supabase_post
+    ):
+        resend_response = httpx.Response(
+            200,
+            json={"message": "Confirmation email sent."},
+            request=httpx.Request("POST", "https://auth.example.test/auth/v1/resend"),
+        )
+        unknown_email_response = httpx.Response(
+            400,
+            json={"message": "User not found"},
+            request=httpx.Request("POST", "https://auth.example.test/auth/v1/resend"),
+        )
+        supabase_post.side_effect = [resend_response, unknown_email_response]
+
+        with TestClient(app, base_url="https://testserver") as client:
+            for email in (" USER@example.com ", "unknown@example.com"):
+                response = client.post(
+                    "/api/auth/resend-confirmation",
+                    headers={"Origin": "https://testserver"},
+                    json={"email": email},
+                )
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual(response.json(), {"ok": True})
+
+        resend_call = supabase_post.call_args_list[0]
+        self.assertIn(
+            "redirect_to=https%3A%2F%2Ftestserver%2F",
+            resend_call.args[0],
+        )
+        self.assertEqual(
+            resend_call.kwargs["json"],
+            {"type": "signup", "email": "user@example.com"},
+        )
 
     @patch("backend.airea_api.services.auth_service.SUPABASE_AUTH_KEY", "test-anon-key")
     @patch("backend.airea_api.services.auth_service.SUPABASE_AUTH_URL", "https://auth.example.test")

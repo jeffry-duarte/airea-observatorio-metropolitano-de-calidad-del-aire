@@ -26,7 +26,7 @@ interface AuthModalProps {
 }
 
 type AuthMode = 'login' | 'register' | 'admin';
-type AuthView = 'auth' | 'request-reset' | 'reset-password';
+type AuthView = 'auth' | 'request-reset' | 'request-confirmation' | 'reset-password';
 type AuthFields = Record<AuthMode, { name: string; email: string; password: string }>;
 interface AuthResult {
   user: UserProfile;
@@ -160,6 +160,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setAuthView('auth');
         setNotice(
           'Si el correo está registrado, recibirás instrucciones para restablecer la contraseña. Si primero recibes un correo de confirmación de cuenta, confírmalo y vuelve a solicitar el restablecimiento.'
+        );
+        return;
+      }
+
+      if (authView === 'request-confirmation') {
+        const response = await apiFetch('/api/auth/resend-confirmation', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ email })
+        });
+        const result = await response.json() as { error?: string };
+        if (!response.ok) throw new Error(result.error || 'No se pudo enviar la solicitud.');
+        setAuthView('auth');
+        setNotice(
+          'Si la cuenta existe y aún no está confirmada, recibirás un nuevo correo de confirmación.'
         );
         return;
       }
@@ -303,8 +318,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <User className="h-5 w-5 text-slate-800" />
             <div className="min-w-0">
               <h2 id="auth-modal-title" className="break-words font-bold text-slate-900">
-              {authView !== 'auth'
-                ? t('Restablecer contraseña')
+              {authView === 'request-confirmation'
+                ? t('Confirmar correo')
+                : authView !== 'auth'
+                  ? t('Restablecer contraseña')
                 : currentUser ? t('Tu perfil') : titles[mode]}
               </h2>
               <p className="break-words text-xs text-slate-700">{t('AIREA • acceso con sesión protegida')}</p>
@@ -316,10 +333,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
-          {authView === 'request-reset' ? (
+          {authView === 'request-reset' || authView === 'request-confirmation' ? (
             <form onSubmit={(event) => void submit(event)} className="space-y-4">
               <p className="text-sm leading-relaxed text-slate-700">
-                {t('Ingresa el correo asociado a tu cuenta y te enviaremos instrucciones para restablecer la contraseña.')}
+                {t(authView === 'request-reset'
+                  ? 'Ingresa el correo asociado a tu cuenta y te enviaremos instrucciones para restablecer la contraseña.'
+                  : 'Ingresa el correo de la cuenta y te enviaremos un nuevo mensaje de confirmación si aún es necesario.')}
               </p>
               <label className="block text-sm font-semibold text-slate-900">
                 {t('Correo electrónico')}
@@ -335,7 +354,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 disabled={isSubmitting}
                 className="w-full rounded-lg bg-slate-900 px-4 py-3 font-bold text-white hover:bg-slate-700 disabled:opacity-50"
               >
-                {isSubmitting ? t('Procesando…') : t('Enviar instrucciones')}
+                {isSubmitting
+                  ? t('Procesando…')
+                  : t(authView === 'request-reset' ? 'Enviar instrucciones' : 'Reenviar confirmación')}
               </button>
               <button
                 type="button"
@@ -554,13 +575,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   {mode !== 'login' && <span className="mt-1 block text-xs font-normal text-slate-700">{t('Usa al menos 12 caracteres.')}</span>}
                 </label>
                 {mode === 'login' && (
-                  <button
-                    type="button"
-                    onClick={() => changeAuthView('request-reset')}
-                    className="text-sm font-semibold text-blue-800 underline underline-offset-2 hover:text-blue-950"
-                  >
-                    {t('¿Olvidaste tu contraseña?')}
-                  </button>
+                  <div className="flex flex-col items-start gap-2">
+                    <button
+                      type="button"
+                      onClick={() => changeAuthView('request-reset')}
+                      className="text-sm font-semibold text-blue-800 underline underline-offset-2 hover:text-blue-950"
+                    >
+                      {t('¿Olvidaste tu contraseña?')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => changeAuthView('request-confirmation')}
+                      className="text-sm font-semibold text-blue-800 underline underline-offset-2 hover:text-blue-950"
+                    >
+                      {t('¿No recibiste el correo de confirmación?')}
+                    </button>
+                  </div>
                 )}
 
                 {mode !== 'login' && (

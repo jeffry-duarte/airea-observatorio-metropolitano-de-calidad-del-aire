@@ -20,6 +20,7 @@ import { estimateLocationAirQuality } from '../data/locationAirQualityEstimate';
 import type { LocationAirQualityEstimate } from '../data/locationAirQualityEstimate';
 import { getCitizenAirLevel, getCitizenAirLevelColor } from '../data/citizenAirQuality';
 import type { UserLocation } from '../data/userLocation';
+import { getModelHour } from '../data/mapPlace';
 import type { AssistantMapSelection, MapPlace } from '../data/mapPlace';
 import { searchPlaces } from '../data/placeSearch';
 import { useLanguage } from '../i18n';
@@ -154,6 +155,21 @@ function createStationPopup(
   return container;
 }
 
+function getZoneHealthAdvice(ica: number, t: (text: string) => string): string {
+  switch (getZoneSeverityColor(ica).levelNum) {
+    case 1:
+      return t('La estimación horaria es favorable; consulta los avisos oficiales, pues el modelo no garantiza condiciones idénticas en cada calle.');
+    case 2:
+      return t('La estimación horaria es aceptable. Si perteneces a un grupo sensible y notas molestias, reduce la actividad intensa y revisa los avisos locales.');
+    case 3:
+      return t('La estimación puede afectar a grupos sensibles. Reduce la actividad intensa al aire libre y sigue los avisos oficiales.');
+    case 4:
+      return t('La estimación es desfavorable. Limita la actividad intensa al aire libre y sigue las indicaciones oficiales.');
+    default:
+      return t('La estimación es muy desfavorable. Limita la exposición al aire libre y sigue las alertas de las autoridades.');
+  }
+}
+
 function createZonePopup(zone: GeographicZone, ica: number, locationSource: string | null, t: (text: string) => string): HTMLElement {
   const severity = getZoneSeverityColor(ica);
   const container = document.createElement('div');
@@ -174,7 +190,7 @@ function createZonePopup(zone: GeographicZone, ica: number, locationSource: stri
 
   const advice = document.createElement('p');
   advice.className = 'airea-map-popup-advice';
-  advice.textContent = t(zone.healthAdvice);
+  advice.textContent = getZoneHealthAdvice(ica, t);
 
   container.append(heading, score, description, advice);
   if (locationSource) {
@@ -240,8 +256,7 @@ function createDynamicZone(
     hourlyCurve: {
       0: 50, 3: 45, 6: 55, 9: 50, 12: 50, 15: 48, 18: 52, 21: 48, 23: 50
     },
-    description: 'Área de referencia aproximada alrededor de tu ubicación GPS; el nivel cambia según el modelo y la hora seleccionada.',
-    healthAdvice: 'La variación por tráfico es una simulación orientativa, no usa datos de tráfico en vivo.'
+    description: 'Área de referencia aproximada alrededor de tu ubicación GPS; el nivel cambia según el modelo y la hora seleccionada.'
   };
 }
 
@@ -691,6 +706,13 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   useEffect(() => {
     if (assistantMapSelection) void selectPlace(assistantMapSelection.place);
   }, [assistantMapSelection?.requestId]);
+
+  useEffect(() => {
+    const hour = getModelHour(assistantMapSelection?.modelTime);
+    if (hour === null) return;
+    setSelectedHour(hour);
+    setIsPlaying(false);
+  }, [assistantMapSelection?.modelTime]);
 
   const selectedCity = CITY_VIEWS.find((city) => city.id === selectedCityId) ?? CITY_VIEWS[0];
 
@@ -1642,7 +1664,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                 {/* Specific Health Advisory for this zone and hour */}
                 <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
                   <HeartPulse className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <span className="leading-snug">{t(activeZone.healthAdvice)}</span>
+                  <span className="leading-snug">{getZoneHealthAdvice(currentZoneIca, t)}</span>
                 </div>
               </div>
             )}

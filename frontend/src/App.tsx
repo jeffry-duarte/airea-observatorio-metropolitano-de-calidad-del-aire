@@ -259,6 +259,15 @@ export default function App() {
     setAssistantMapSelection({ place, requestId: assistantMapRequestIdRef.current });
     navigateToTab('inicio');
     window.scrollTo({ top: 0, behavior: accessibilitySettings.reducedMotion ? 'auto' : 'smooth' });
+    return assistantMapRequestIdRef.current;
+  };
+
+  const handleAssistantMapModelTime = (requestId: number, modelTime: string) => {
+    setAssistantMapSelection((current) => (
+      current?.requestId === requestId
+        ? { ...current, modelTime }
+        : current
+    ));
   };
 
   const navigateToAdmin = () => {
@@ -768,6 +777,7 @@ export default function App() {
           <AssistantWidget
             canUseUserLocation={Boolean(currentUser)}
             onLocatePlace={handleAssistantLocatePlace}
+            onUpdateMapModelTime={handleAssistantMapModelTime}
             theme={theme}
           />
         </Suspense>
@@ -945,6 +955,7 @@ export default function App() {
         <AssistantWidget
           canUseUserLocation={Boolean(currentUser)}
           onLocatePlace={handleAssistantLocatePlace}
+          onUpdateMapModelTime={handleAssistantMapModelTime}
           theme={theme}
           avoidMobileNavigation
         />

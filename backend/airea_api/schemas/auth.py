@@ -32,6 +32,10 @@ class PasswordRecoveryRequest(RequestModel):
     email: str = Field(min_length=1, max_length=300)
 
 
+class ConfirmationResendRequest(RequestModel):
+    email: str = Field(min_length=1, max_length=300)
+
+
 class PasswordResetRequest(RequestModel):
     accessToken: str = Field(min_length=1, max_length=4096)
     password: str = Field(min_length=12, max_length=256)

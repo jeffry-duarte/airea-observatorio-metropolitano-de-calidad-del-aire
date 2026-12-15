@@ -73,6 +73,19 @@ export function getAirQualityPlaceQuery(message: string): string | null {
   return normalizeMapPlaceQuery(query);
 }
 
+function getPlaceIdentity(place: MapPlace): string {
+  const displayName = place.type === 'administrative'
+    ? place.displayName.replace(/,\s*\d{2,6}(?=,|$)/g, '')
+    : place.displayName;
+  const normalizedName = displayName
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('es')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+  return `${place.type}:${normalizedName}`;
+}
+
 export async function searchPlaces(
   query: string,
   options: { signal?: AbortSignal; language?: 'es' | 'en' } = {}
@@ -115,7 +128,7 @@ export async function searchPlaces(
       ? 'The place search service returned an invalid response.'
       : 'El servicio de búsqueda devolvió una respuesta no válida.');
   }
-  return results.flatMap((result) => {
+  const places = results.flatMap((result) => {
     const latitude = Number(result.lat);
     const longitude = Number(result.lon);
     if (
@@ -137,7 +150,13 @@ export async function searchPlaces(
       displayName: result.display_name,
       type: result.type ?? 'lugar'
     }];
-  }).sort((left, right) => {
+  });
+  const uniquePlaces = new Map<string, MapPlace>();
+  for (const place of places) {
+    const identity = getPlaceIdentity(place);
+    if (!uniquePlaces.has(identity)) uniquePlaces.set(identity, place);
+  }
+  return [...uniquePlaces.values()].sort((left, right) => {
     const normalizedQuery = normalizeMapPlaceQuery(query).toLocaleLowerCase();
     const leftName = left.displayName.toLocaleLowerCase();
     const rightName = right.displayName.toLocaleLowerCase();

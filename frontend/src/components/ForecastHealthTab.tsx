@@ -408,6 +408,17 @@ export const ForecastHealthTab: React.FC<ForecastHealthTabProps> = ({
         <div className="forecast-guidelines-heading">
           <span className="forecast-eyebrow">{t('ORIENTACIÓN GENERAL · NO SUSTITUYE CONSEJO MÉDICO')}</span>
           <h2 id="health-guidelines-title">{t('Recomendaciones para grupos sensibles')}</h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            {t('El US AQI es una referencia general; sigue los avisos locales y el plan de atención de tu profesional de salud.')} {' '}
+            <a
+              href="https://www.airnow.gov/aqi/aqi-basics/"
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold underline underline-offset-2"
+            >
+              {t('Guía del AQI de AirNow (EPA)')}
+            </a>
+          </p>
         </div>
         <div className="forecast-guideline-grid">
           {HEALTH_GUIDELINES.map((guide) => (
