@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import os
+import importlib.util
 import tempfile
 import unittest
 import uuid
@@ -9,6 +10,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import httpx
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 
 
 _test_directory = tempfile.TemporaryDirectory(prefix="airea-api-tests-")
@@ -38,6 +41,55 @@ import jwt
 
 
 class ApiSmokeTests(unittest.TestCase):
+    def test_superadmin_migration_restricts_role_to_designated_email(self):
+        migration_path = (
+            Path(__file__).parents[1]
+            / "backend"
+            / "airea_api"
+            / "db"
+            / "migrations"
+            / "versions"
+            / "20261214_01_unique_superadmin.py"
+        )
+        spec = importlib.util.spec_from_file_location(
+            "unique_superadmin_migration", migration_path
+        )
+        self.assertIsNotNone(spec)
+        self.assertIsNotNone(spec.loader)
+        migration = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(migration)
+
+        engine = create_engine("sqlite://")
+        try:
+            with engine.begin() as connection:
+                connection.exec_driver_sql(
+                    "CREATE TABLE users (email TEXT, role TEXT, role_id TEXT)"
+                )
+                connection.exec_driver_sql(
+                    """
+                    INSERT INTO users (email, role, role_id) VALUES
+                    ('other-admin@example.com', 'superadmin', 'superadmin'),
+                    ('stale-admin@example.com', 'citizen', 'superadmin'),
+                    ('duartecarrascal42@gmail.com', 'admin', 'admin')
+                    """
+                )
+                migration_context = MigrationContext.configure(connection)
+                with Operations.context(migration_context):
+                    migration.upgrade()
+                roles = connection.execute(
+                    text("SELECT email, role, role_id FROM users")
+                ).mappings().all()
+        finally:
+            engine.dispose()
+
+        role_by_email = {row["email"]: (row["role"], row["role_id"]) for row in roles}
+        self.assertEqual(role_by_email["other-admin@example.com"], ("admin", "admin"))
+        self.assertEqual(role_by_email["stale-admin@example.com"], ("admin", "admin"))
+        self.assertEqual(
+            role_by_email["duartecarrascal42@gmail.com"],
+            ("superadmin", "superadmin"),
+        )
+
     @staticmethod
     def _mock_supabase_auth(url, *, json, **_kwargs):
         email = json["email"]
@@ -314,6 +366,19 @@ class ApiSmokeTests(unittest.TestCase):
                 ).status_code,
                 409,
             )
+            unauthorized_superadmin = client.patch(
+                f"/api/admin/users/{citizen_id}",
+                headers=origin,
+                json={
+                    "name": "Citizen Example",
+                    "locality": "Suba",
+                    "favoriteStationId": "RMCAB-BOG-08",
+                    "healthProfile": "general",
+                    "notificationsEnabled": True,
+                    "role": "superadmin",
+                },
+            )
+            self.assertEqual(unauthorized_superadmin.status_code, 403)
             updated_citizen = client.patch(
                 f"/api/admin/users/{citizen_id}",
                 headers=origin,
@@ -405,6 +470,24 @@ class ApiSmokeTests(unittest.TestCase):
                 },
             )
             self.assertEqual(admin_relogin.status_code, 200, admin_relogin.text)
+            protected_profile_edit = client.patch(
+                f"/api/admin/users/{superadmin_id}",
+                headers=origin,
+                json={
+                    "name": "Changed by Admin",
+                    "locality": "Suba",
+                    "favoriteStationId": "RMCAB-BOG-08",
+                    "healthProfile": "respiratory",
+                    "notificationsEnabled": False,
+                    "role": "superadmin",
+                },
+            )
+            self.assertEqual(protected_profile_edit.status_code, 403)
+            protected_user = next(
+                user for user in client.get("/api/admin/dashboard").json()["users"]
+                if user["id"] == superadmin_id
+            )
+            self.assertEqual(protected_user["name"], "Designated Superadmin")
             protected_role_edit = client.patch(
                 f"/api/admin/users/{superadmin_id}",
                 headers=origin,

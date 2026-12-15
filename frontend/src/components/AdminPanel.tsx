@@ -276,7 +276,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="space-y-3">
           <div className={cardClass}>
             <h2 className="font-bold text-slate-900 dark:text-white">Cuentas ({dashboard.users.length})</h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Edita perfiles y roles. No se muestran contraseñas ni datos de sesión.</p>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Edita perfiles y roles de cuentas existentes. Puedes promover una cuenta ciudadana a administradora sin crear otra. El superadministrador está reservado a la cuenta designada. No se muestran contraseñas ni datos de sesión.</p>
           </div>
           {dashboard.users.map((user) => {
             const edit = userEdits[user.id] ?? user;
@@ -294,7 +294,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </div>
                   <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">{t('Estación de monitoreo favorita')}<select className={inputClass} value={edit.favoriteStationId} onChange={(event) => updateUser(user.id, { favoriteStationId: event.target.value })}>{stations.map((station) => <option key={station.id} value={station.id}>{station.name}</option>)}</select></label>
                   <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Perfil de salud<select className={inputClass} value={edit.healthProfile} onChange={(event) => updateUser(user.id, { healthProfile: event.target.value as EditableUser['healthProfile'] })}><option value="general">Población general</option><option value="cyclist">Ciclista</option><option value="respiratory">Sensibilidad respiratoria</option><option value="elderly">Adulto mayor / niños</option></select></label>
-                  <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Rol<select className={inputClass} value={edit.role} disabled={user.id === currentUser.id || user.role === 'superadmin'} onChange={(event) => updateUser(user.id, { role: event.target.value as EditableUser['role'] })}><option value="citizen">Ciudadano</option><option value="admin">Administrador</option><option value="superadmin">Superadministrador</option></select></label>
+                  <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Rol<select className={inputClass} value={edit.role} disabled={user.id === currentUser.id || user.role === 'superadmin'} onChange={(event) => updateUser(user.id, { role: event.target.value as EditableUser['role'] })}><option value="citizen">Ciudadano</option><option value="admin">Administrador</option>{user.role === 'superadmin' && <option value="superadmin">Superadministrador</option>}</select></label>
                   <label className="flex items-center gap-2 self-end pb-2 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" checked={edit.notificationsEnabled} onChange={(event) => updateUser(user.id, { notificationsEnabled: event.target.checked })} />Notificaciones habilitadas</label>
                 </div>
                 <div className="flex flex-wrap gap-2">
